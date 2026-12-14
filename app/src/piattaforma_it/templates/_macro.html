@@ -23,3 +23,18 @@
 {%- set parametri = dict(filtri, ordina=chiave, verso=verso) -%}
 <th{% if num %} class="num"{% endif %}{% if attuale == chiave %} aria-sort="{{ 'ascending' if filtri.get('verso') == 'su' else 'descending' }}"{% endif %}><a href="{{ base }}?{{ parametri | urlencode }}">{{ etichetta }}{% if attuale == chiave %} {{ "▲" if filtri.get("verso") == "su" else "▼" }}{% endif %}</a></th>
 {%- endmacro %}
+
+{# Caselle dei dati generali di una voce (software o attività) con i suggerimenti. #}
+{% macro campi_generali(campi, valori, errori, elenchi) -%}
+{% for c in campi %}
+<label{% if c.tipo == "area" %} class="intera"{% endif %}>{{ c.etichetta }}{% if c.obbligatorio %} *{% endif %}
+  {% if c.tipo == "area" %}
+  <textarea name="{{ c.nome }}" maxlength="{{ c.massimo }}" rows="3"{% if errori.get(c.nome) %} aria-invalid="true"{% endif %}>{{ valori.get(c.nome) or "" }}</textarea>
+  {% else %}
+  <input type="text" name="{{ c.nome }}" maxlength="{{ c.massimo }}" value="{{ valori.get(c.nome) or "" }}" autocomplete="off"{% if c.lista %} list="elenco-{{ c.lista }}"{% endif %}{% if c.obbligatorio %} required{% endif %}{% if errori.get(c.nome) %} aria-invalid="true"{% endif %}>
+  {% endif %}
+  {% if errori.get(c.nome) %}<span class="errore-campo">{{ errori[c.nome] }}</span>{% endif %}
+</label>
+{% endfor %}
+{% for nome, suggerimenti in elenchi.items() %}<datalist id="elenco-{{ nome }}">{% for x in suggerimenti %}<option value="{{ x }}">{% endfor %}</datalist>{% endfor %}
+{%- endmacro %}

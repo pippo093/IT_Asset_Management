@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macro.html" import campi_generali %}
+{% block titolo %}{{ tipo.titolo_nuova }}{% endblock %}
+{% block contenuto %}
+<p class="piccolo"><a href="{{ tipo.base_url }}">{{ "Software e licenze" if tipo.chiave == "software" else "Attività e progetti" }}</a> › Nuova voce</p>
+<div class="titolo-pagina">
+  <div>
+    <h1>{{ tipo.titolo_nuova }}</h1>
+    <p class="secondario">I campi con * sono obbligatori. Importi in euro, anche con la virgola (1.250,50). Il resto si completa e si cambia dopo, dalla scheda. Un nuovo import del budget non cancella le voci create qui.</p>
+  </div>
+</div>
+
+{% if errori %}<div class="messaggio errore" role="alert">Controllate i campi evidenziati: la voce non è stata creata.</div>{% endif %}
+
+<section class="scheda" aria-labelledby="t-nuova">
+  <h2 id="t-nuova">Dati della voce</h2>
+  <form class="modulo" method="post" action="{{ tipo.base_url }}/nuova">
+    {{ campi_generali(tipo.campi, valori, errori, elenchi) }}
+    <h3 class="intera">Prezzo, quantità e budget</h3>
+    {% for campo in tipo.importi %}
+    <label>{{ etichette[campo] }}{% if campo != "qta_2026" and campo != "qta_2027" %} (€){% endif %}
+      <input type="text" inputmode="decimal" name="{{ campo }}" value="{{ valori.get(campo) or "" }}" autocomplete="off"{% if errori.get(campo) %} aria-invalid="true"{% endif %}>
+      {% if errori.get(campo) %}<span class="errore-campo">{{ errori[campo] }}</span>{% endif %}
+    </label>
+    {% endfor %}
+    <div class="intera azioni">
+      <button class="bottone" type="submit">Crea voce</button>
+      <a class="bottone secondario" href="{{ tipo.base_url }}">Annulla</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

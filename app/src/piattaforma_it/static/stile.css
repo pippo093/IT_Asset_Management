@@ -122,7 +122,7 @@ td .sotto { display: block; color: var(--testo-2); font-size: 0.85rem; }
 .filtri label { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; color: var(--testo-2); }
 .filtri .casella { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 7px; color: var(--testo); font-size: 0.9rem; }
 input, select, button, textarea { font: inherit; }
-input[type="text"], input[type="search"], input[type="email"], input[type="date"], input[type="number"], select {
+input[type="text"], input[type="search"], input[type="email"], input[type="date"], input[type="number"], select, textarea {
   border: 1px solid var(--bordo);
   border-radius: 6px;
   padding: 6px 8px;
@@ -130,7 +130,7 @@ input[type="text"], input[type="search"], input[type="email"], input[type="date"
   color: var(--testo);
   min-width: 0;
 }
-input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
   outline: 2px solid var(--accento);
   outline-offset: 2px;
 }
@@ -154,7 +154,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .modulo label { display: flex; flex-direction: column; gap: 4px; font-size: 0.87rem; color: var(--testo-2); }
 .modulo .intera { grid-column: 1 / -1; }
 .modulo .errore-campo { color: var(--stato-errore); font-size: 0.82rem; }
-.modulo input, .modulo select { width: 100%; }
+.modulo input, .modulo select, .modulo textarea { width: 100%; }
 @media (max-width: 560px) { .modulo { grid-template-columns: 1fr; } }
 
 dl.dati { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% from "_macro.html" import stato %}
-{% block titolo %}Cruscotto{% endblock %}
+{% block titolo %}Dashboard{% endblock %}
 {% block contenuto %}
 <div class="titolo-pagina">
   <div>
-    <h1>Cruscotto</h1>
+    <h1>Dashboard</h1>
     {% if ultima %}
     <p class="secondario">Dati del file «{{ ultima.nome_file }}», importato il {{ ultima.creata_il | data }} da {{ ultima.utente }}.</p>
     {% endif %}

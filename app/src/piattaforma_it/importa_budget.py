@@ -468,6 +468,7 @@ class Specifica:
     campi: tuple[str, ...]  # campi che arrivano dal file (la società si gestisce a parte)
     chiave: tuple[str, ...]  # campi che dicono "è la stessa riga"
     nome: str
+    definizione: DefinizioneFoglio
 
 
 SPEC_SOFTWARE = Specifica(
@@ -491,6 +492,7 @@ SPEC_SOFTWARE = Specifica(
     ),  # fmt: skip
     ("origine", "societa", "reparto", "prodotto", "fornitore", "tipo_licenza"),
     "prodotto",
+    SOFTWARE,
 )
 SPEC_ATTIVITA = Specifica(
     Attivita,
@@ -508,6 +510,7 @@ SPEC_ATTIVITA = Specifica(
     ),  # fmt: skip
     ("origine", "societa", "reparto", "nome", "fornitore", "tipologia", "capex_opex"),
     "nome",
+    ATTIVITA,
 )
 
 
@@ -577,12 +580,21 @@ def _allinea(
     """
     piano = PianoFoglio()
     modificati = _campi_modificati(sessione, spec.entita)
+    intestazioni = {c.campo: c.intestazione for c in spec.definizione.colonne}
     per_chiave: dict[tuple[str, ...], list[Any]] = defaultdict(list)
     for oggetto in sessione.scalars(select(spec.modello).order_by(spec.modello.id)):
-        societa = oggetto.societa.nome if oggetto.societa else None
-        per_chiave[
-            _chiave(spec, lambda c, o=oggetto, s=societa: s if c == "societa" else getattr(o, c))
-        ].append(oggetto)
+        propri = modificati.get(oggetto.id, set())
+
+        def valore(campo: str, o: Any = oggetto, propri: set[str] = propri) -> Any:
+            # Se nome, fornitore o società sono stati cambiati nell'app, la riga si riconosce
+            # ancora dal valore che aveva nel file.
+            if campo in propri and o.valori_originali:
+                return _testo(o.valori_originali.get(intestazioni[campo]))
+            if campo == "societa":
+                return o.societa.nome if o.societa else None
+            return getattr(o, campo)
+
+        per_chiave[_chiave(spec, valore)].append(oggetto)
 
     def nome_di(oggetto: Any) -> tuple[str, str | None]:
         return getattr(oggetto, spec.nome), oggetto.societa.nome if oggetto.societa else None

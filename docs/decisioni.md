@@ -25,9 +25,13 @@ nuova che la sostituisce: non cancellate le vecchie.
 | D18 | 13/12/2026 | Repository sul GitHub `pippo093` | risposta 5 | Repository da creare vuoto e privato, poi collegato |
 | D19 | 13/12/2026 | Nel pilota storico e licenze si importano solo dall'interfaccia web; le assegnazioni attuali passano dallo storico | prove sul pilota | Vedi `pilota-snipeit/GUIDA.md`, passo 7 |
 | D20 | 13/12/2026 | La prima demo è la nostra app (non Snipe-IT), con software e licenze e attività dal Budget IT 2027 | richiesta del 13/12 | Modulo abbonamenti (F4) anticipato; Snipe-IT resta solo per il pilota |
-| D21 | 13/12/2026 | Fino alla produzione l'import del budget sostituisce software e attività | proposta per la demo, da confermare | Le modifiche fatte nelle schede si perdono reimportando: l'anteprima dice quante sono |
+| D21 | 13/12/2026 | ~~Fino alla produzione l'import del budget sostituisce software e attività~~ sostituita da D27 | proposta per la demo | Superata il 14/12 |
 | D22 | 13/12/2026 | Demo con SQLite e tabelle create all'avvio; Alembic e Azure SQL prima della produzione | proposta per la demo | Se una versione della demo cambia il database: `docker compose down -v` e nuovo import |
 | D23 | 13/12/2026 | htmx incluso nel repository, Content-Security-Policy restrittiva, nessuna risorsa esterna | sicurezza | Niente CDN; htmx si aggiorna a mano verificandone l'impronta |
 | D24 | 13/12/2026 | I controlli sui dati segnalano e non correggono | regola «non inventare» | Le correzioni si fanno nel file del budget e si reimporta |
 | D25 | 14/12/2026 | Cliccando un software si vedono gli utenti con la loro licenza; inserimento a mano e import da Excel con anteprima; chi viene tolto resta tra gli ex utenti | richiesta del 14/12 | Utenti e licenze sono indipendenti dall'import del budget e restano quando lo si reimporta |
 | D26 | 14/12/2026 | Un software si riconosce da prodotto e fornitore; l'import utenti è l'elenco completo dei software presenti nel file | proposta, da confermare | Se nel budget cambia nome o fornitore di un software, i suoi utenti restano salvati e compaiono nei controlli |
+| D27 | 14/12/2026 | Prezzo, quantità e budget si modificano nell'app; il reimport del budget aggiorna le righe e conserva i valori modificati nell'app (anteprima con le differenze) | risposte del 14/12 | Le righe modificate non vengono cancellate né sovrascritte; senza modifiche il file aggiorna i valori |
+| D28 | 14/12/2026 | Importi e quantità sono liberi, con avviso nei controlli se budget ≠ quantità × costo | risposta del 14/12 | Nessun ricalcolo automatico |
+| D29 | 14/12/2026 | Nuove voci e modifica di tutti i dati dalla scheda; «Estrai Excel» produce il file nel formato del budget | richiesta del 14/12 | Interpretazione: stesso formato dell'import, quindi reimportabile (da confermare) |
+| D30 | 14/12/2026 | La pagina iniziale si chiama «Dashboard» | richiesta del 14/12 | Nome nel menu, nel titolo e nella documentazione |

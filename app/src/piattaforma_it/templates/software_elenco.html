@@ -6,7 +6,11 @@
     <h1>Software e licenze</h1>
     <p class="secondario">Dal foglio «Software e Licenze». Cliccate un prodotto per vedere gli utenti con la loro licenza e per completare responsabile, rinnovo, frequenza, preavviso e valuta.</p>
   </div>
-  <a class="bottone secondario" href="/software/esporta{% if querystring %}?{{ querystring }}{% endif %}">Scarica Excel</a>
+  <div class="azioni">
+    <a class="bottone" href="/software/nuova">Nuova voce</a>
+    <a class="bottone secondario" href="/esporta/budget">Estrai Excel</a>
+    <a class="bottone secondario" href="/software/esporta{% if querystring %}?{{ querystring }}{% endif %}">Scarica elenco filtrato</a>
+  </div>
 </div>
 
 <form class="filtri" method="get" action="/software"

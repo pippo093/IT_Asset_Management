@@ -6,7 +6,7 @@ licenze Microsoft 365 arrivano nelle fasi successive (vedi `../PIANO.md`).
 
 | Pagina | Cosa fa |
 |---|---|
-| Cruscotto | Totali 2026 e 2027 con variazione, budget per società, rinnovi nei prossimi 90 giorni, voci più costose |
+| Dashboard | Totali 2026 e 2027 con variazione, budget per società, rinnovi nei prossimi 90 giorni, voci più costose |
 | Software e licenze | Elenco con filtri, ordinamento, colonna «Utenti» ed export Excel. Cliccando un prodotto si apre la scheda: utenti con la loro licenza, dati del budget, dati di gestione (responsabile, rinnovo, frequenza, preavviso, valuta, stato) e storico delle modifiche |
 | Attività e progetti | Elenco con filtri ed export Excel |
 | Controlli sui dati | Cosa verificare (incoerenze) e cosa completare (dati mancanti): l'app segnala, non corregge |
@@ -87,9 +87,31 @@ firewall ([documentazione WSL](https://learn.microsoft.com/windows/wsl/networkin
 - Date in formato italiano (`31/03/2027`); importi come `1.234,56`, `1,234.56` o `€ 2.000`.
 - Solo `.xlsx` fino a 10 MB e 5.000 righe per foglio. Il file in attesa di conferma si
   cancella dopo la conferma, l'annullamento o un'ora.
-- Confermando, **software e attività vengono sostituiti** dal contenuto del file; le modifiche
-  fatte nelle schede (responsabile, rinnovo…) si perdono e l'anteprima dice quante sono.
+- Confermando, il file **aggiorna** software e attività; le **modifiche fatte nell'app restano**
+  (vedi «Modificare e creare voci»). L'anteprima mostra quante righe sono nuove, aggiornate,
+  già uguali, tolte (non più nel file) e tenute, e l'elenco dei valori in cui il file è diverso
+  da quello dell'app (resta quello dell'app).
   **Utenti e licenze restano**: si ricollegano alle righe con lo stesso prodotto e fornitore.
+
+## Modificare e creare voci
+
+- Nella scheda di ogni software e di ogni attività si cambiano **tutti i dati**: nome, fornitore,
+  società, reparto, origine, tipo di licenza o tipologia, CAPEX/OPEX, note, e per i software anche
+  costo unitario, quantità 2026/2027 e budget 2026/2027 (per le attività i due budget). I valori
+  sono liberi: se budget e quantità × costo non tornano, lo segnala la pagina «Controlli sui dati».
+- Importi con la virgola o con i punti delle migliaia (`1.250,50`); una casella vuota toglie il
+  valore. Ogni modifica resta nello storico con chi, quando, prima e dopo.
+- **Nuova voce** (pulsante nelle liste): crea un software o un'attività a mano.
+- **Estrai Excel** (pulsante nelle liste, `/esporta/budget`): file con i fogli «Software e
+  Licenze» e «Attività» nello stesso formato del budget (con la riga TOTALE), quindi si può
+  reimportare. «Scarica elenco filtrato» esporta invece solo la lista che state guardando.
+- Reimportando il budget: una riga che avete modificato non viene mai cancellata né
+  sovrascritta nei campi cambiati, anche se nel file non c'è più; una voce creata a mano resta;
+  una riga di cui avete cambiato nome o società si riconosce ancora dal nome che aveva nel file.
+- Cambiando nome o fornitore di un software gli utenti lo seguono. Se lo stesso software è in
+  più società l'elenco resta con le altre righe; se il nuovo nome ha già un suo elenco di utenti,
+  il cambio viene bloccato (non si uniscono due elenchi da soli).
+- Non c'è ancora l'eliminazione di una voce.
 
 ## Utenti e licenze
 

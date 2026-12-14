@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macro.html" import stato %}
+{% from "_macro.html" import stato, campi_generali %}
 {% block titolo %}{{ attivita.nome }}{% endblock %}
 {% block contenuto %}
 <p class="piccolo"><a href="/attivita">Attività e progetti</a> › {{ attivita.nome }}</p>
@@ -15,8 +15,17 @@
   </div>
 </div>
 
-{% if errori %}<div class="messaggio errore" role="alert">Controllate i campi evidenziati: le modifiche non sono state salvate.</div>{% endif %}
+{% if errori or errori_dati %}<div class="messaggio errore" role="alert">Controllate i campi evidenziati: le modifiche non sono state salvate.</div>{% endif %}
 {% for s in segnalazioni %}<p>{{ stato("attenzione", s.messaggio) }}</p>{% endfor %}
+
+<section class="scheda" id="dati" aria-labelledby="t-dati">
+  <h2 id="t-dati">Dati generali</h2>
+  <p class="secondario piccolo">Nome, fornitore, società e il resto si cambiano qui; ogni modifica resta nello storico.</p>
+  <form class="modulo" method="post" action="/attivita/{{ attivita.id }}/dati">
+    {{ campi_generali(campi_dati, dati, errori_dati, elenchi) }}
+    <div class="intera azioni"><button class="bottone" type="submit">Salva</button></div>
+  </form>
+</section>
 
 <div class="griglia-2">
   <section class="scheda" id="budget" aria-labelledby="t-budget">
@@ -37,13 +46,9 @@
     </form>
   </section>
 
-  <section class="scheda" aria-labelledby="t-dati">
-    <h2 id="t-dati">Dati dal budget</h2>
-    <dl class="dati">
-      <dt>Tipologia</dt><dd>{{ attivita.tipologia or "—" }}</dd>
-      <dt>Note</dt><dd>{{ attivita.note or "—" }}</dd>
-      <dt>Origine</dt><dd>foglio «{{ attivita.origine or "?" }}» del budget, riga {{ attivita.riga_excel }} di «Attività»</dd>
-    </dl>
+  <section class="scheda" aria-labelledby="t-origine">
+    <h2 id="t-origine">Provenienza</h2>
+    <p>{% if attivita.riga_excel %}Foglio «{{ attivita.origine or "?" }}» del budget, riga {{ attivita.riga_excel }} di «Attività».{% else %}Creata a mano nell'app.{% endif %}</p>
     {% if attivita.valori_originali %}
     <details>
       <summary>Valori così come sono nel file importato</summary>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macro.html" import stato %}
+{% from "_macro.html" import stato, campi_generali %}
 {% block titolo %}{{ voce.prodotto }}{% endblock %}
 {% block contenuto %}
 <p class="piccolo"><a href="/software">Software e licenze</a> › {{ voce.prodotto }}</p>
@@ -14,7 +14,7 @@
   </div>
 </div>
 
-{% if errori %}<div class="messaggio errore" role="alert">Controllate i campi evidenziati: le modifiche non sono state salvate.</div>{% endif %}
+{% if errori or errori_dati or errori_budget %}<div class="messaggio errore" role="alert">Controllate i campi evidenziati: le modifiche non sono state salvate.</div>{% endif %}
 
 <section class="scheda" id="utenti" aria-labelledby="t-utenti">
   <div class="titolo-sezione">
@@ -108,6 +108,15 @@
 </section>
 
 <div class="griglia-2">
+  <section class="scheda" id="dati" aria-labelledby="t-dati">
+    <h2 id="t-dati">Dati generali</h2>
+    <p class="secondario piccolo">Nome, fornitore, società e il resto si cambiano qui; ogni modifica resta nello storico. Gli utenti seguono il software se cambiate nome o fornitore, a meno che lo stesso software sia anche in altre società: in quel caso restano con le altre righe.</p>
+    <form class="modulo" method="post" action="/software/{{ voce.id }}/dati">
+      {{ campi_generali(campi_dati, dati, errori_dati, elenchi) }}
+      <div class="intera azioni"><button class="bottone" type="submit">Salva</button></div>
+    </form>
+  </section>
+
   <section class="scheda" id="budget" aria-labelledby="t-budget">
     <h2 id="t-budget">Prezzo, quantità e budget</h2>
     <p class="secondario piccolo">Si modificano qui; ogni modifica resta nello storico e un nuovo import del budget non la cancella. Importi in euro, anche con la virgola (1.250,50).</p>
@@ -128,9 +137,7 @@
       <div class="intera azioni"><button class="bottone" type="submit">Salva</button></div>
     </form>
     <dl class="dati spazio-sopra">
-      <dt>Tipo licenza</dt><dd>{{ voce.tipo_licenza or "—" }}</dd>
-      <dt>Note</dt><dd>{{ voce.note or "—" }}</dd>
-      <dt>Origine</dt><dd>foglio «{{ voce.origine or "?" }}» del budget, riga {{ voce.riga_excel }} di «Software e Licenze»</dd>
+      <dt>Provenienza</dt><dd>{% if voce.riga_excel %}foglio «{{ voce.origine or "?" }}» del budget, riga {{ voce.riga_excel }} di «Software e Licenze»{% else %}creata a mano nell'app{% endif %}</dd>
     </dl>
     {% if voce.valori_originali %}
     <details>

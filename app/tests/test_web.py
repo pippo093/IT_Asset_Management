@@ -27,10 +27,10 @@ def test_import_con_anteprima_e_conferma(client, excel):
 
     risposta = importa(client, excel)
     assert risposta.status_code == 303
-    cruscotto = client.get("/").text
-    assert "€ 1.350" in cruscotto  # budget 2027 software
-    assert "€ 3.800" in cruscotto  # budget 2027 attività
-    assert "budget.xlsx" in cruscotto
+    dashboard = client.get("/").text
+    assert "€ 1.350" in dashboard  # budget 2027 software
+    assert "€ 3.800" in dashboard  # budget 2027 attività
+    assert "budget.xlsx" in dashboard
 
 
 def test_import_rifiuta_file_con_errori(client):
@@ -122,7 +122,7 @@ def test_modifica_prezzo_quantita_e_budget_con_storico(client, excel):
     # storico: valori prima e dopo, in formato italiano (il costo passa da 100 a 100,50)
     assert "Costo unitario annuo" in scheda and "€\u00a0100,50" in scheda
     assert "€\u00a01.250" in scheda and "€\u00a02.010" in scheda
-    # i totali del cruscotto usano i nuovi valori: 1.350 - 1.250 + 2.010
+    # i totali del dashboard usano i nuovi valori: 1.350 - 1.250 + 2.010
     assert "€\u00a02.110" in client.get("/").text
     # quantità 2027 invariata nella modifica successiva: nessuna riga di storico in più
     client.post(
