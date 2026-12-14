@@ -60,7 +60,6 @@ from .voci import (
     TIPO_SOFTWARE,
     TipoVoce,
     applica_dati,
-    budget_calcolabile,
     con_budget_calcolato,
     controlla_nome_software,
     crea_voce,
@@ -160,9 +159,7 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         data=formati.data_it,
         per_modulo=formati.per_modulo,
     )
-    templates.env.globals.update(
-        TIPI=TIPI, MESSAGGI=MESSAGGI, budget_calcolabile=budget_calcolabile
-    )
+    templates.env.globals.update(TIPI=TIPI, MESSAGGI=MESSAGGI)
 
     @app.middleware("http")
     async def intestazioni_sicurezza(request: Request, call_next):

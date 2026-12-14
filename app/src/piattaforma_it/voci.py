@@ -127,24 +127,31 @@ def leggi_importi(
 def con_budget_calcolato(
     attuali: Any, nuovi: dict[str, Decimal | None]
 ) -> dict[str, Decimal | None]:
-    """Aggiunge il budget di ogni anno = quantità × costo unitario, dove si può calcolare.
+    """Ricalcola il budget di un anno (quantità × costo) quando cambiano quantità o costo.
 
-    Se manca la quantità o il costo il budget non si tocca (resta quello che c'è, o si scrive
-    a mano). `attuali` è la voce già salvata, oppure None per una voce nuova.
+    Se chi salva ha scritto un budget diverso da quello che c'era, resta il suo. Il calcolo si
+    fa solo se quantità e costo ci sono; `attuali` è la voce già salvata, o None per una nuova.
     """
     risultato = dict(nuovi)
-    costo = risultato.get("costo_unitario_eur", getattr(attuali, "costo_unitario_eur", None))
+    vecchio_costo = getattr(attuali, "costo_unitario_eur", None)
+    costo = risultato.get("costo_unitario_eur", vecchio_costo)
     for anno in (2026, 2027):
-        quantita = risultato.get(f"qta_{anno}", getattr(attuali, f"qta_{anno}", None))
-        if quantita is not None and costo is not None:
-            risultato[f"budget_{anno}_eur"] = (quantita * costo).quantize(
-                Decimal("0.01"), rounding=ROUND_HALF_UP
-            )
+        vecchia_quantita = getattr(attuali, f"qta_{anno}", None)
+        quantita = risultato.get(f"qta_{anno}", vecchia_quantita)
+        if quantita is None or costo is None:
+            continue
+        if quantita == vecchia_quantita and costo == vecchio_costo and attuali is not None:
+            continue
+        campo = f"budget_{anno}_eur"
+        if campo in risultato:
+            attuale = getattr(attuali, campo, None)
+            inviato = risultato[campo]
+            if not (inviato is None and attuale is None) and not (
+                inviato is not None and attuale is not None and inviato == attuale
+            ):
+                continue  # ha scritto un budget suo: resta quello
+        risultato[campo] = (quantita * costo).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return risultato
-
-
-def budget_calcolabile(voce: Any, anno: int) -> bool:
-    return getattr(voce, f"qta_{anno}") is not None and voce.costo_unitario_eur is not None
 
 
 def testo_importo(campo: str, valore: Decimal | None) -> str | None:

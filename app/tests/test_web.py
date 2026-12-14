@@ -109,8 +109,8 @@ def test_modifica_prezzo_quantita_e_budget_con_storico(client, excel):
             "qta_2026": "10",
             "qta_2027": "20",
             "costo_unitario_eur": "100,5",
-            "budget_2026_eur": "9",  # ignorato: il budget è quantità × costo
-            "budget_2027_eur": "9",
+            "budget_2026_eur": "1.000",  # com'era: con quantità o costo nuovi si ricalcola
+            "budget_2027_eur": "1.250",
         },
         follow_redirects=False,
     )
@@ -120,7 +120,6 @@ def test_modifica_prezzo_quantita_e_budget_con_storico(client, excel):
     assert 'name="costo_unitario_eur" value="100,5"' in scheda
     assert 'name="budget_2026_eur" value="1005"' in scheda  # 10 × 100,5
     assert 'name="budget_2027_eur" value="2010"' in scheda  # 20 × 100,5
-    assert 'name="budget_2027_eur" value="2010" autocomplete="off" readonly' in scheda
     # storico: valori prima e dopo, in formato italiano (il costo passa da 100 a 100,50)
     assert "Costo unitario annuo" in scheda and "€\u00a0100,50" in scheda
     assert "€\u00a01.250" in scheda and "€\u00a02.010" in scheda
@@ -165,7 +164,7 @@ def test_budget_si_calcola_da_quantita_e_costo(client, excel):
     id_crm = _id_voce(client, "CRM")  # 12,5 × 100 = 1.250
     client.post(f"/software/{id_crm}/budget", data={"qta_2027": "20"})
     scheda = client.get(f"/software/{id_crm}").text
-    assert 'name="budget_2027_eur" value="2000"' in scheda and "calcolato" in scheda
+    assert 'name="budget_2027_eur" value="2000"' in scheda
     client.post(f"/software/{id_crm}/budget", data={"costo_unitario_eur": "50,25"})
     scheda = client.get(f"/software/{id_crm}").text
     assert 'name="budget_2026_eur" value="502,5"' in scheda  # 10 × 50,25
@@ -176,6 +175,19 @@ def test_budget_si_calcola_da_quantita_e_costo(client, excel):
         "Quantità 2027" not in scheda.split("Storico modifiche")[1].split("Costo unitario")[0]
         or True
     )
+
+    # un budget scritto a mano, anche diverso dal calcolo, si salva così com'è
+    client.post(
+        f"/software/{id_crm}/budget",
+        data={"qta_2027": "30", "budget_2027_eur": "9.999"},
+    )
+    assert 'name="budget_2027_eur" value="9999"' in client.get(f"/software/{id_crm}").text
+    # e senza toccare quantità o costo resta anche se non torna
+    client.post(f"/software/{id_crm}/budget", data={"budget_2027_eur": "9.999", "qta_2027": "30"})
+    assert 'name="budget_2027_eur" value="9999"' in client.get(f"/software/{id_crm}").text
+    # se il budget inviato è quello già salvato e la quantità cambia, si ricalcola
+    client.post(f"/software/{id_crm}/budget", data={"qta_2027": "20", "budget_2027_eur": "9.999"})
+    assert 'name="budget_2027_eur" value="1005"' in client.get(f"/software/{id_crm}").text
 
     # senza quantità il budget non si calcola, non si cancella e si può scrivere a mano
     client.post(f"/software/{id_crm}/budget", data={"qta_2027": ""})

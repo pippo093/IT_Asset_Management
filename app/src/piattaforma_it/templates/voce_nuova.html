@@ -14,10 +14,10 @@
 
 <section class="scheda" aria-labelledby="t-nuova">
   <h2 id="t-nuova">Dati della voce</h2>
-  <form class="modulo" method="post" action="{{ tipo.base_url }}/nuova">
+  <form class="modulo" method="post" action="{{ tipo.base_url }}/nuova"{% if tipo.chiave == "software" %} data-calcolo-budget{% endif %}>
     {{ campi_generali(tipo.campi, valori, errori, elenchi) }}
     <h3 class="intera">Prezzo, quantità e budget</h3>
-    {% if tipo.chiave == "software" %}<p class="intera secondario piccolo">Il budget di ogni anno si calcola da solo come quantità × costo unitario; scrivetelo a mano solo se manca la quantità o il costo.</p>{% endif %}
+    {% if tipo.chiave == "software" %}<p class="intera secondario piccolo">Il budget di ogni anno si calcola da solo come quantità × costo unitario, ma potete scriverne uno diverso.</p>{% endif %}
     {% for campo in tipo.importi %}
     <label>{{ etichette[campo] }}{% if campo != "qta_2026" and campo != "qta_2027" %} (€){% endif %}
       <input type="text" inputmode="decimal" name="{{ campo }}" value="{{ valori.get(campo) or "" }}" autocomplete="off"{% if errori.get(campo) %} aria-invalid="true"{% endif %}>
