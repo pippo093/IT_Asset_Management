@@ -1,0 +1,25 @@
+{# Icone di stato: il colore non è mai l'unico segnale, c'è sempre anche il testo. #}
+{% macro icona(tipo) -%}
+{%- if tipo == "errore" -%}
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.5 5.5l5 5m0-5l-5 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+{%- elif tipo == "ok" -%}
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3l2.2 2.2 4.2-4.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{%- elif tipo == "info" or tipo == "completare" -%}
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 7.2v4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="4.8" r="1.1" fill="#fff"/></svg>
+{%- else -%}
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2L15.2 14H.8z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><path d="M8 6v3.6" stroke="#0b0b0b" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.6" r="0.95" fill="#0b0b0b"/></svg>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro stato(tipo, testo) -%}
+{%- set classe = {"errore": "stato-errore", "ok": "stato-ok", "info": "stato-info", "completare": "stato-info"}.get(tipo, "stato-attenzione") -%}
+<span class="stato {{ classe }}">{{ icona(tipo) }}<span{% if tipo == "ok" %} class="testo-ok"{% endif %}>{{ testo }}</span></span>
+{%- endmacro %}
+
+{# Intestazione di colonna ordinabile: mantiene i filtri attivi. #}
+{% macro ordina(etichetta, chiave, filtri, base, num=false) -%}
+{%- set attuale = filtri.get("ordina") -%}
+{%- set verso = "su" if attuale == chiave and filtri.get("verso") != "su" else "giu" -%}
+{%- set parametri = dict(filtri, ordina=chiave, verso=verso) -%}
+<th{% if num %} class="num"{% endif %}{% if attuale == chiave %} aria-sort="{{ 'ascending' if filtri.get('verso') == 'su' else 'descending' }}"{% endif %}><a href="{{ base }}?{{ parametri | urlencode }}">{{ etichetta }}{% if attuale == chiave %} {{ "▲" if filtri.get("verso") == "su" else "▼" }}{% endif %}</a></th>
+{%- endmacro %}

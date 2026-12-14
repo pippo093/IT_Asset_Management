@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macro.html" import stato %}
+{% block titolo %}Importa Excel{% endblock %}
+{% block contenuto %}
+<div class="titolo-pagina">
+  <div>
+    <h1>Importa Excel</h1>
+    <p class="secondario">Prima vedete l'anteprima con i controlli, poi confermate: fino ad allora non cambia nulla.</p>
+  </div>
+</div>
+
+{% if errore %}<div class="messaggio errore" role="alert">{{ stato("errore", errore) }}</div>{% endif %}
+
+<section class="scheda" id="budget">
+  <h2>Budget IT: software e attività</h2>
+  <ul>
+    <li>Si leggono solo i fogli «Software e Licenze» e «Attività»; gli altri fogli non vengono aperti.</li>
+    <li>Le colonne si riconoscono dal titolo nella riga di intestazione; si legge fino alla riga TOTALE.</li>
+    <li>I totali importati vengono confrontati con la riga TOTALE del file.</li>
+    <li>Confermando, i dati attuali di software e attività vengono sostituiti.</li>
+  </ul>
+  <form method="post" action="/importa" enctype="multipart/form-data" class="azioni">
+    <input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    <button class="bottone" type="submit">Carica e controlla</button>
+  </form>
+</section>
+
+<section class="scheda" id="utenti">
+  <h2>Utenti per software</h2>
+  {% if errore_utenti %}<div class="messaggio errore" role="alert">{{ stato("errore", errore_utenti) }}</div>{% endif %}
+  <p>Chi usa ogni software e con quale licenza. Gli utenti si possono anche aggiungere a mano dalla scheda di ogni software.</p>
+  <ul>
+    <li>Usate il <a href="/importa/utenti/modello">modello Excel</a>: contiene le istruzioni e l'elenco dei software del budget con i nomi da usare.</li>
+    <li>Una riga per ogni persona e licenza; i software si riconoscono dal nome (e dal fornitore, se lo stesso nome compare più volte).</li>
+    <li>Per ogni software presente nel file, l'elenco sostituisce quello attuale: chi non è nel file viene tolto e resta tra gli ex utenti. Gli altri software non cambiano.</li>
+  </ul>
+  {% if not ci_sono_software %}
+  <p>{{ stato("info", "Importate prima il budget: gli utenti si collegano ai software del foglio «Software e Licenze».") }}</p>
+  {% endif %}
+  <form method="post" action="/importa/utenti" enctype="multipart/form-data" class="azioni">
+    <input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    <button class="bottone" type="submit">Carica e controlla</button>
+  </form>
+</section>
+
+<section class="scheda">
+  <h2>Import precedenti del budget</h2>
+  {% if importazioni %}
+  <table>
+    <thead><tr><th>Quando</th><th>File</th><th>Chi</th><th class="num">Software</th><th class="num">Attività</th><th class="num">Avvisi</th></tr></thead>
+    <tbody>
+      {% for i in importazioni %}
+      <tr>
+        <td>{{ i.creata_il | data }}</td>
+        <td>{{ i.nome_file }}</td>
+        <td>{{ i.utente }}</td>
+        <td class="num">{{ i.righe_software }}</td>
+        <td class="num">{{ i.righe_attivita }}</td>
+        <td class="num">{{ i.avvisi | rejectattr("gravita", "equalto", "info") | list | length }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="secondario">Nessun import fatto finora.</p>
+  {% endif %}
+</section>
+{% endblock %}

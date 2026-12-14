@@ -1,0 +1,16 @@
+# Demo della Piattaforma IT su un PC con Docker: poi aprite http://localhost:8000
+name: piattaforma-it
+
+services:
+  app:
+    build: .
+    image: piattaforma-it:demo
+    ports:
+      # Solo da questo PC; per altri PC dell'ufficio: BIND_ADDRESS=0.0.0.0 (vedi README).
+      - "${BIND_ADDRESS:-127.0.0.1}:8000:8000"
+    volumes:
+      - dati:/dati
+    restart: unless-stopped
+
+volumes:
+  dati:

@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% from "_macro.html" import stato %}
+{% block titolo %}{{ voce.prodotto }}{% endblock %}
+{% block contenuto %}
+<p class="piccolo"><a href="/software">Software e licenze</a> › {{ voce.prodotto }}</p>
+<div class="titolo-pagina">
+  <div>
+    <h1>{{ voce.prodotto }}</h1>
+    <p>
+      {% if voce.fornitore %}<span class="etichetta">Fornitore: {{ voce.fornitore }}</span>{% endif %}
+      {% if voce.societa %}<span class="etichetta">{{ voce.societa.nome }}</span>{% endif %}
+      {% if voce.reparto %}<span class="etichetta">Reparto: {{ voce.reparto }}</span>{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if errori %}<div class="messaggio errore" role="alert">Controllate i campi evidenziati: le modifiche non sono state salvate.</div>{% endif %}
+
+<section class="scheda" id="utenti" aria-labelledby="t-utenti">
+  <div class="titolo-sezione">
+    <h2 id="t-utenti">Utenti e licenze</h2>
+    <p class="secondario piccolo">{{ "1 utente attivo" if utenti_attivi | length == 1 else (utenti_attivi | length) ~ " utenti attivi" }}{% if voce.qta_2027 is not none %} · licenze a budget 2027 in questa riga: {{ voce.qta_2027 | numero }}{% endif %}</p>
+  </div>
+  {% if altre_voci %}
+  <p class="secondario piccolo">Stesso elenco per tutte le righe del budget con questo prodotto e fornitore: vedete anche
+    {% for v in altre_voci %}<a href="/software/{{ v.id }}#utenti">{{ v.societa.nome if v.societa else "riga " ~ v.riga_excel }}{% if v.origine %} ({{ v.origine }}){% endif %}</a>{{ ", " if not loop.last else "." }}{% endfor %}</p>
+  {% endif %}
+  {% if errori_utente %}<div class="messaggio errore" role="alert">L'utente non è stato aggiunto: controllate i campi evidenziati.</div>{% endif %}
+
+  {% if utenti_attivi %}
+  <p class="riepilogo-licenze">{% for licenza, numero in per_licenza %}<span class="etichetta">{{ licenza or "licenza non indicata" }}: {{ numero }}</span> {% endfor %}</p>
+  <div class="contenitore-tabella">
+    <table>
+      <thead><tr><th>Utente</th><th>Licenza</th><th>Società</th><th>Dal</th><th>Fonte</th><th><span class="nascosto">Azioni</span></th></tr></thead>
+      <tbody>
+        {% for a in utenti_attivi %}
+        <tr>
+          <td>{{ a.utente_nome }}{% if a.utente_email %}<span class="sotto">{{ a.utente_email }}</span>{% endif %}</td>
+          <td>{{ a.licenza or "—" }}</td>
+          <td class="no-a-capo">{{ a.societa.nome if a.societa else "—" }}</td>
+          <td class="no-a-capo">{{ (a.dal | data) or "—" }}</td>
+          <td class="secondario">{{ a.fonte }}</td>
+          <td class="no-a-capo"><form method="post" action="/software/{{ voce.id }}/utenti/{{ a.id }}/togli"><button class="bottone secondario piccolo" type="submit" aria-label="Togli {{ a.utente_nome }}">Togli</button></form></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="secondario">Nessun utente registrato per questo software. Aggiungeteli qui sotto oppure importate l'elenco da Excel (<a href="/importa#utenti">Importa Excel</a>). Per le licenze Microsoft 365 l'elenco arriverà in automatico da Microsoft 365 (fase F2).</p>
+  {% endif %}
+
+  {% set u = valori_utente %}
+  <details class="spazio-sopra" {{ 'open' if errori_utente }}>
+    <summary>Aggiungi un utente</summary>
+    <form class="modulo" method="post" action="/software/{{ voce.id }}/utenti">
+      <label>Nome e cognome *
+        <input type="text" name="nome" maxlength="200" required value="{{ u.nome }}" autocomplete="off" {% if errori_utente.nome %}aria-invalid="true"{% endif %}>
+        {% if errori_utente.nome %}<span class="errore-campo">{{ errori_utente.nome }}</span>{% endif %}
+      </label>
+      <label>Email
+        <input type="email" name="email" maxlength="254" value="{{ u.email }}" autocomplete="off" {% if errori_utente.email %}aria-invalid="true"{% endif %}>
+        {% if errori_utente.email %}<span class="errore-campo">{{ errori_utente.email }}</span>{% endif %}
+      </label>
+      <label>Licenza
+        <input type="text" name="licenza" maxlength="200" value="{{ u.licenza }}" list="licenze-usate" placeholder="es. Pro, Standard…" autocomplete="off">
+        <datalist id="licenze-usate">{% for l in licenze_usate %}<option value="{{ l }}">{% endfor %}</datalist>
+      </label>
+      <label>Società
+        <select name="societa" {% if errori_utente.societa %}aria-invalid="true"{% endif %}>
+          <option value="">—</option>
+          {% for s in elenco_societa %}<option value="{{ s.id }}" {{ 'selected' if u.societa == s.id | string }}>{{ s.nome }}</option>{% endfor %}
+        </select>
+        {% if errori_utente.societa %}<span class="errore-campo">{{ errori_utente.societa }}</span>{% endif %}
+      </label>
+      <label>Ha la licenza dal
+        <input type="date" name="dal" value="{{ u.dal }}" {% if errori_utente.dal %}aria-invalid="true"{% endif %}>
+        {% if errori_utente.dal %}<span class="errore-campo">{{ errori_utente.dal }}</span>{% endif %}
+      </label>
+      <label>Note
+        <input type="text" name="note" maxlength="1000" value="{{ u.note }}" autocomplete="off">
+      </label>
+      <div class="intera azioni"><button class="bottone" type="submit">Aggiungi</button></div>
+    </form>
+  </details>
+
+  {% if ex_utenti %}
+  <details class="spazio-sopra">
+    <summary>Ex utenti ({{ ex_utenti | length }})</summary>
+    <div class="contenitore-tabella">
+      <table>
+        <thead><tr><th>Utente</th><th>Licenza</th><th>Dal</th><th>Tolto il</th><th>Fonte</th></tr></thead>
+        <tbody>
+          {% for a in ex_utenti %}
+          <tr>
+            <td>{{ a.utente_nome }}{% if a.utente_email %}<span class="sotto">{{ a.utente_email }}</span>{% endif %}</td>
+            <td>{{ a.licenza or "—" }}</td>
+            <td class="no-a-capo">{{ (a.dal | data) or "—" }}</td>
+            <td class="no-a-capo">{{ a.al | data }}</td>
+            <td class="secondario">{{ a.fonte }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+</section>
+
+<div class="griglia-2">
+  <section class="scheda" aria-labelledby="t-budget">
+    <h2 id="t-budget">Dati dal budget</h2>
+    <dl class="dati">
+      <dt>Tipo licenza</dt><dd>{{ voce.tipo_licenza or "—" }}</dd>
+      <dt>Quantità 2026</dt><dd>{{ voce.qta_2026 | numero or "—" }}</dd>
+      <dt>Quantità 2027</dt><dd>{{ voce.qta_2027 | numero or "—" }}</dd>
+      <dt>Costo unitario annuo</dt><dd>{{ voce.costo_unitario_eur | euro or "—" }}</dd>
+      <dt>Budget 2026</dt><dd>{{ voce.budget_2026_eur | euro or "—" }}</dd>
+      <dt>Budget 2027</dt><dd>{{ voce.budget_2027_eur | euro or "—" }}</dd>
+      <dt>Note</dt><dd>{{ voce.note or "—" }}</dd>
+      <dt>Origine</dt><dd>foglio «{{ voce.origine or "?" }}» del budget, riga {{ voce.riga_excel }} di «Software e Licenze»</dd>
+    </dl>
+    <p class="secondario piccolo spazio-sopra">Questi dati arrivano dal file Excel: per ora si correggono nel file e si reimporta.</p>
+    {% if voce.valori_originali %}
+    <details>
+      <summary>Valori così come sono nel file</summary>
+      <dl class="dati">
+        {% for titolo, valore in voce.valori_originali.items() %}<dt>{{ titolo }}</dt><dd>{{ valore }}</dd>{% endfor %}
+      </dl>
+    </details>
+    {% endif %}
+  </section>
+
+  <section class="scheda" aria-labelledby="t-gestione">
+    <h2 id="t-gestione">Dati di gestione</h2>
+    <p class="secondario piccolo">Servono per gli avvisi di rinnovo via email (fase F4). Ogni modifica resta nello storico.</p>
+    {% set v = valori or {
+      "responsabile": voce.responsabile or "",
+      "data_rinnovo": voce.data_rinnovo.isoformat() if voce.data_rinnovo else "",
+      "frequenza": voce.frequenza or "",
+      "preavviso_giorni": voce.preavviso_giorni if voce.preavviso_giorni is not none else "",
+      "valuta": voce.valuta or "",
+      "stato": voce.stato or "",
+    } %}
+    <form class="modulo" method="post" action="/software/{{ voce.id }}">
+      <label>Responsabile
+        <input type="text" name="responsabile" maxlength="200" value="{{ v.responsabile }}" autocomplete="off">
+      </label>
+      <label>Data rinnovo
+        <input type="date" name="data_rinnovo" value="{{ v.data_rinnovo }}" {% if errori.data_rinnovo %}aria-invalid="true"{% endif %}>
+        {% if errori.data_rinnovo %}<span class="errore-campo">{{ errori.data_rinnovo }}</span>{% endif %}
+      </label>
+      <label>Frequenza di pagamento
+        <select name="frequenza">
+          <option value="">—</option>
+          {% for f in frequenze %}<option value="{{ f }}" {{ 'selected' if v.frequenza == f }}>{{ f }}</option>{% endfor %}
+        </select>
+        {% if errori.frequenza %}<span class="errore-campo">{{ errori.frequenza }}</span>{% endif %}
+      </label>
+      <label>Preavviso di disdetta (giorni)
+        <input type="number" name="preavviso_giorni" min="0" max="730" value="{{ v.preavviso_giorni }}" {% if errori.preavviso_giorni %}aria-invalid="true"{% endif %}>
+        {% if errori.preavviso_giorni %}<span class="errore-campo">{{ errori.preavviso_giorni }}</span>{% endif %}
+      </label>
+      <label>Valuta del contratto
+        <select name="valuta">
+          <option value="">—</option>
+          {% for x in valute %}<option {{ 'selected' if v.valuta == x }}>{{ x }}</option>{% endfor %}
+        </select>
+        {% if errori.valuta %}<span class="errore-campo">{{ errori.valuta }}</span>{% endif %}
+      </label>
+      <label>Stato
+        <input type="text" name="stato" maxlength="50" value="{{ v.stato }}" placeholder="es. attivo, da disdire…">
+      </label>
+      <div class="intera azioni"><button class="bottone" type="submit">Salva</button></div>
+    </form>
+  </section>
+</div>
+
+<section class="scheda spazio-sopra" aria-labelledby="t-controlli">
+  <h2 id="t-controlli">Controlli</h2>
+  {% if segnalazioni %}
+  <ul class="elenco-avvisi">
+    {% for s in segnalazioni %}
+    <li>{{ stato("attenzione" if s.categoria == "verificare" else "completare", s.titolo) }}<br><span class="secondario">{{ s.messaggio }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>{{ stato("ok", "Nessuna segnalazione.") }}</p>
+  {% endif %}
+</section>
+
+<section class="scheda" aria-labelledby="t-storico">
+  <h2 id="t-storico">Storico modifiche</h2>
+  {% if storico %}
+  <table>
+    <thead><tr><th>Quando</th><th>Chi</th><th>Campo</th><th>Prima</th><th>Dopo</th></tr></thead>
+    <tbody>
+      {% for m in storico %}
+      <tr>
+        <td>{{ m.quando | data }}</td>
+        <td>{{ m.utente }}</td>
+        <td>{{ campi.get(m.campo, m.campo) }}</td>
+        <td>{{ m.prima if m.prima is not none else "—" }}</td>
+        <td>{{ m.dopo if m.dopo is not none else "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="secondario">Nessuna modifica dall'ultimo import.</p>
+  {% endif %}
+</section>
+{% endblock %}

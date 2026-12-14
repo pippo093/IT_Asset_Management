@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_macro.html" import stato %}
+{% block titolo %}Cruscotto{% endblock %}
+{% block contenuto %}
+<div class="titolo-pagina">
+  <div>
+    <h1>Cruscotto</h1>
+    {% if ultima %}
+    <p class="secondario">Dati del file «{{ ultima.nome_file }}», importato il {{ ultima.creata_il | data }} da {{ ultima.utente }}.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if vuoto %}
+<div class="scheda">
+  <h2>Nessun dato</h2>
+  <p>Per iniziare caricate il file Excel del budget dalla pagina <a href="/importa">Importa Excel</a>.</p>
+</div>
+{% else %}
+
+<section class="riquadri" aria-label="Numeri principali">
+  <div class="riquadro">
+    <span class="riquadro-etichetta">Software e licenze, budget 2027</span>
+    <span class="riquadro-valore">{{ sw_2027 | euro }}</span>
+    <span class="riquadro-variazione">{{ sw_var | percentuale }} rispetto al budget 2026 ({{ sw_2026 | euro }})</span>
+    <span class="riquadro-nota"><a href="/software">{{ n_software }} voci</a></span>
+  </div>
+  <div class="riquadro">
+    <span class="riquadro-etichetta">Attività e progetti, budget 2027</span>
+    <span class="riquadro-valore">{{ at_2027 | euro }}</span>
+    <span class="riquadro-variazione">{{ at_var | percentuale }} rispetto a budget/actual 2026 ({{ at_2026 | euro }})</span>
+    <span class="riquadro-nota"><a href="/attivita">{{ n_attivita }} voci</a></span>
+  </div>
+  <div class="riquadro">
+    <span class="riquadro-etichetta">Software senza data di rinnovo</span>
+    <span class="riquadro-valore">{{ senza_rinnovo }} su {{ n_software }}</span>
+    <span class="riquadro-variazione">Senza data non partono gli avvisi di rinnovo</span>
+    <span class="riquadro-nota">Responsabile mancante: {{ senza_responsabile }} su {{ n_software }}</span>
+  </div>
+  {% set da_verificare = conteggi.budget_incoerente + conteggi.qta_non_intera + conteggi.doppio_conteggio %}
+  <div class="riquadro">
+    <span class="riquadro-etichetta">Dati da verificare</span>
+    <span class="riquadro-valore">{{ da_verificare }}</span>
+    <span class="riquadro-variazione">Incoerenze trovate nel file, da chiarire</span>
+    <span class="riquadro-nota"><a href="/controlli">Vedi i controlli sui dati</a></span>
+  </div>
+</section>
+
+<section class="scheda" aria-labelledby="t-societa">
+    <h2 id="t-societa">Budget per società</h2>
+    <div class="contenitore-tabella">
+      <table>
+        <thead>
+          <tr>
+            <th>Società</th>
+            <th class="num">Software 2026</th>
+            <th class="num">Software 2027</th>
+            <th class="num">Attività 2026</th>
+            <th class="num">Attività 2027</th>
+            <th class="num">Totale 2027</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in righe_societa %}
+          <tr>
+            <td>{{ r.nome }}</td>
+            <td class="num">{{ r.sw_2026 | euro }}</td>
+            <td class="num">{{ r.sw_2027 | euro }}</td>
+            <td class="num">{{ r.at_2026 | euro }}</td>
+            <td class="num">{{ r.at_2027 | euro }}</td>
+            <td class="num">{{ r.tot_2027 | euro }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Totale</td>
+            <td class="num">{{ totale_societa.sw_2026 | euro }}</td>
+            <td class="num">{{ totale_societa.sw_2027 | euro }}</td>
+            <td class="num">{{ totale_societa.at_2026 | euro }}</td>
+            <td class="num">{{ totale_societa.at_2027 | euro }}</td>
+            <td class="num">{{ totale_societa.tot_2027 | euro }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="secondario piccolo">Totale 2027 = software + attività. Attività 2026 è la colonna «Budget 2026 / Act 2026» del file.</p>
+</section>
+
+<section class="scheda" aria-labelledby="t-rinnovi">
+    <h2 id="t-rinnovi">Rinnovi nei prossimi 90 giorni</h2>
+    {% if rinnovi %}
+    <table>
+      <thead><tr><th>Data</th><th>Prodotto</th><th>Società</th><th>Responsabile</th><th class="num">Budget 2027</th></tr></thead>
+      <tbody>
+        {% for v in rinnovi %}
+        <tr>
+          <td>{{ v.data_rinnovo | data }}</td>
+          <td><a href="/software/{{ v.id }}">{{ v.prodotto }}</a></td>
+          <td>{{ v.societa.nome if v.societa }}</td>
+          <td>{{ v.responsabile or "" }}</td>
+          <td class="num">{{ v.budget_2027_eur | euro }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p>{{ stato("completare", "Nessun rinnovo da mostrare.") }}</p>
+    <p class="secondario">Nel file non ci sono date di rinnovo. Inseritele dalla scheda di ogni voce
+      (<a href="/software">Software e licenze</a>): da qui partiranno gli avvisi via email con il preavviso scelto.</p>
+    {% endif %}
+</section>
+
+<section class="scheda" aria-labelledby="t-principali">
+  <h2 id="t-principali">Le 10 voci software con il budget 2027 più alto</h2>
+  <div class="contenitore-tabella">
+    <table>
+      <thead>
+        <tr><th>Prodotto / licenza</th><th>Società</th><th>Reparto</th><th class="num">Q.tà 2027</th><th class="num">Budget 2026</th><th class="num">Budget 2027</th></tr>
+      </thead>
+      <tbody>
+        {% for v in principali %}
+        <tr>
+          <td><a href="/software/{{ v.id }}">{{ v.prodotto }}</a>{% if v.fornitore and v.fornitore != v.prodotto %}<span class="sotto">{{ v.fornitore }}</span>{% endif %}</td>
+          <td>{{ v.societa.nome if v.societa }}</td>
+          <td>{{ v.reparto or "" }}</td>
+          <td class="num">{{ v.qta_2027 | numero }}</td>
+          <td class="num">{{ v.budget_2026_eur | euro }}</td>
+          <td class="num">{{ v.budget_2027_eur | euro }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

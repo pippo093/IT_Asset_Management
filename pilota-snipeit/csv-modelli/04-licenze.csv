@@ -1,0 +1,3 @@
+Item Name,Serial Number,Seats,Category,Manufacturer,Company,Purchase Date,Purchase Cost,Expiration Date,Supplier,Order Number,Maintained,Reassignable,Notes,Username
+Software CAD (esempio),CAD-KEY-TEST-001,3,Software,Produttore Esempio,ED S.p.A.,2025-01-01,4500.00,2026-12-31,Fornitore Esempio,PO-2025-100,yes,yes,Licenza nominale di prova,mario.rossi@example.com
+Software CAD (esempio),CAD-KEY-TEST-001,3,Software,Produttore Esempio,ED S.p.A.,2025-01-01,4500.00,2026-12-31,Fornitore Esempio,PO-2025-100,yes,yes,Licenza nominale di prova,giulia.bianchi@example.com

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titolo %}Software e licenze{% endblock %}
+{% block contenuto %}
+<div class="titolo-pagina">
+  <div>
+    <h1>Software e licenze</h1>
+    <p class="secondario">Dal foglio «Software e Licenze». Cliccate un prodotto per vedere gli utenti con la loro licenza e per completare responsabile, rinnovo, frequenza, preavviso e valuta.</p>
+  </div>
+  <a class="bottone secondario" href="/software/esporta{% if querystring %}?{{ querystring }}{% endif %}">Scarica Excel</a>
+</div>
+
+<form class="filtri" method="get" action="/software"
+      hx-get="/software" hx-target="#tabella" hx-trigger="change" hx-push-url="true" hx-indicator="#tabella">
+  <label>Società
+    <select name="societa">
+      <option value="">Tutte</option>
+      {% for s in societa %}<option value="{{ s.id }}" {{ 'selected' if filtri.get('societa') == s.id|string }}>{{ s.nome }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Reparto
+    <select name="reparto">
+      <option value="">Tutti</option>
+      {% for r in reparti %}<option {{ 'selected' if filtri.get('reparto') == r }}>{{ r }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Origine nel budget
+    <select name="origine">
+      <option value="">Tutte</option>
+      {% for o in origini %}<option {{ 'selected' if filtri.get('origine') == o }}>{{ o }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Cerca
+    <input type="search" name="q" value="{{ filtri.get('q', '') }}" placeholder="prodotto, fornitore, note…"
+           hx-get="/software" hx-trigger="input changed delay:300ms, search" hx-target="#tabella"
+           hx-include="closest form" hx-push-url="true">
+  </label>
+  <label class="casella"><input type="checkbox" name="avvisi" value="1" {{ 'checked' if filtri.get('avvisi') }}> Solo con incoerenze da verificare</label>
+  {% if filtri.get('ordina') %}<input type="hidden" name="ordina" value="{{ filtri.ordina }}"><input type="hidden" name="verso" value="{{ filtri.get('verso', '') }}">{% endif %}
+  <button class="bottone secondario" type="submit">Filtra</button>
+  <a href="/software">Azzera</a>
+</form>
+
+<div id="tabella" class="scheda">
+  {% include "software_tabella.html" %}
+</div>
+{% endblock %}

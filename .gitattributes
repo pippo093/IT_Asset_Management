@@ -1,0 +1,9 @@
+# Script e file letti da Linux/Docker: sempre a capo Unix (LF), anche se il
+# repository viene clonato su Windows.
+* text=auto
+*.sh text eol=lf
+*.yml text eol=lf
+Dockerfile text eol=lf
+*.env.esempio text eol=lf
+*.csv text eol=lf
+*.png binary

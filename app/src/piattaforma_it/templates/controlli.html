@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macro.html" import stato %}
+{% block titolo %}Controlli sui dati{% endblock %}
+{% block contenuto %}
+<div class="titolo-pagina">
+  <div>
+    <h1>Controlli sui dati</h1>
+    <p class="secondario">L'app non corregge nulla da sola: segnala cosa chiarire con chi ha compilato il file e cosa completare.</p>
+  </div>
+</div>
+
+{% for categoria, titolo, descrizione in [
+  ("verificare", "Da verificare", "Dati incoerenti: vanno chiariti prima di usarli per decisioni o avvisi."),
+  ("completare", "Da completare", "Dati che mancano nel file e servono per gli avvisi di rinnovo."),
+] %}
+<h2>{{ titolo }}</h2>
+<p class="secondario">{{ descrizione }}</p>
+{% for tipo, (nome_tipo, cat) in TIPI.items() if cat == categoria %}
+{% set elenco = gruppi[tipo] %}
+<section class="scheda" aria-labelledby="t-{{ tipo }}">
+  <h3 id="t-{{ tipo }}">{{ stato("attenzione" if categoria == "verificare" else "completare", nome_tipo ~ " · " ~ (elenco | length)) }}</h3>
+  {% if not elenco %}
+  <p>{{ stato("ok", "Nessun caso.") }}</p>
+  {% else %}
+  <details {{ 'open' if categoria == "verificare" }}>
+    <summary>{{ "Mostra" if categoria != "verificare" else "Elenco" }} ({{ elenco | length }})</summary>
+    <div class="contenitore-tabella">
+      <table>
+        <thead><tr><th>Voce</th><th>Società</th><th>Dettaglio</th></tr></thead>
+        <tbody>
+          {% for s in elenco %}
+          <tr>
+            <td>{% if s.entita == "voce_software" %}<a href="/software/{{ s.entita_id }}">{{ s.nome }}</a>{% elif s.entita == "attivita" %}<a href="/attivita?q={{ s.nome | urlencode }}">{{ s.nome }}</a>{% else %}{{ s.nome }}{% endif %}</td>
+            <td>{{ s.societa or "" }}</td>
+            <td>{{ s.messaggio }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+{% endfor %}
+
+{% if ultima and ultima.avvisi %}
+<h2>Note dell'ultimo import</h2>
+<section class="scheda">
+  <ul class="elenco-avvisi">
+    {% for a in ultima.avvisi %}
+    <li>{{ stato(a.gravita, a.foglio ~ (", riga " ~ a.riga if a.riga else "") ~ ": " ~ a.messaggio) }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

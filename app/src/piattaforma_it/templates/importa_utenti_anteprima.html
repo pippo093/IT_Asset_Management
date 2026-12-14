@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_macro.html" import stato %}
+{% block titolo %}Anteprima import utenti{% endblock %}
+{% block contenuto %}
+<div class="titolo-pagina">
+  <div>
+    <h1>Anteprima import utenti</h1>
+    <p class="secondario">File «{{ esito.nome_file }}», foglio «{{ esito.foglio }}»: niente è stato ancora salvato.</p>
+  </div>
+</div>
+
+<section class="scheda">
+  <h2>Cosa cambia</h2>
+  {% if esito.piani %}
+  <div class="contenitore-tabella">
+    <table>
+      <thead>
+        <tr><th>Software</th><th class="num">Righe nel file</th><th class="num">Nuovi</th><th class="num">Da togliere</th><th class="num">Aggiornati</th><th class="num">Invariati</th></tr>
+      </thead>
+      <tbody>
+        {% for p in esito.piani %}
+        <tr>
+          <td>{{ p.prodotto }}{% if p.fornitore %}<span class="sotto">{{ p.fornitore }}</span>{% endif %}</td>
+          <td class="num">{{ p.righe | length }}</td>
+          <td class="num">{{ p.nuovi | length }}</td>
+          <td class="num">{{ p.tolti | length }}</td>
+          <td class="num">{{ p.aggiornati | length }}</td>
+          <td class="num">{{ p.invariati }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>Totale ({{ esito.piani | length }} software)</td>
+          <td class="num">{{ esito.righe }}</td>
+          <td class="num">{{ esito.nuovi }}</td>
+          <td class="num">{{ esito.tolti }}</td>
+          <td class="num">{{ esito.aggiornati }}</td>
+          <td class="num">{{ esito.invariati }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% if esito.tolti %}
+  <p class="spazio-sopra">{{ stato("attenzione", ("1 utente verrà tolto" if esito.tolti == 1 else esito.tolti ~ " utenti verranno tolti") ~ " perché non è nel file: resta tra gli ex utenti.") }}</p>
+  <details>
+    <summary>Chi verrà tolto ({{ esito.tolti }})</summary>
+    <ul>
+      {% for p in esito.piani %}{% for a in p.tolti %}
+      <li>{{ p.prodotto }}: {{ a.utente_nome }}{% if a.licenza %} · {{ a.licenza }}{% endif %}</li>
+      {% endfor %}{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {% if esito.nuovi %}
+  <details class="spazio-sopra">
+    <summary>Nuovi utenti ({{ esito.nuovi }})</summary>
+    <ul>
+      {% for p in esito.piani %}{% for r in p.nuovi %}
+      <li>{{ p.prodotto }}: {{ r.dati.nome }}{% if r.dati.licenza %} · {{ r.dati.licenza }}{% endif %} <span class="secondario">(riga {{ r.riga }})</span></li>
+      {% endfor %}{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+  {% else %}
+  <p>Nessuna riga valida da importare.</p>
+  {% endif %}
+</section>
+
+<section class="scheda">
+  <h2>Avvisi</h2>
+  {% set da_mostrare = esito.avvisi | rejectattr("gravita", "equalto", "info") | list %}
+  {% if da_mostrare %}
+  <ul class="elenco-avvisi">
+    {% for a in da_mostrare %}
+    <li>{{ stato(a.gravita, "Riga " ~ a.riga ~ ": " ~ a.messaggio if a.riga else a.messaggio) }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>{{ stato("ok", "Nessun avviso.") }}</p>
+  {% endif %}
+  {% if esito.fogli_non_letti %}
+  <p class="secondario spazio-sopra">Fogli presenti nel file e non letti: {{ esito.fogli_non_letti | join(", ") }}.</p>
+  {% endif %}
+</section>
+
+<section class="scheda">
+  {% if esito.errori %}
+  <p>{{ stato("errore", "Il file ha errori: correggeteli e caricatelo di nuovo.") }}</p>
+  <div class="azioni">
+    <form method="post" action="/importa/utenti/annulla"><input type="hidden" name="token" value="{{ token }}"><button class="bottone secondario" type="submit">Carica un altro file</button></form>
+  </div>
+  {% elif not esito.piani %}
+  <div class="azioni">
+    <form method="post" action="/importa/utenti/annulla"><input type="hidden" name="token" value="{{ token }}"><button class="bottone secondario" type="submit">Carica un altro file</button></form>
+  </div>
+  {% else %}
+  <h2>Confermate l'import?</h2>
+  <p>Per {{ "il software" if esito.piani | length == 1 else "i " ~ (esito.piani | length) ~ " software" }} del file, l'elenco degli utenti sostituisce quello attuale. Gli altri software non cambiano.</p>
+  <div class="azioni">
+    <form method="post" action="/importa/utenti/conferma"><input type="hidden" name="token" value="{{ token }}"><button class="bottone" type="submit">Conferma import</button></form>
+    <form method="post" action="/importa/utenti/annulla"><input type="hidden" name="token" value="{{ token }}"><button class="bottone secondario" type="submit">Annulla</button></form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

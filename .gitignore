@@ -1,0 +1,22 @@
+# Segreti e dati del pilota: mai nel repository
+pilota-snipeit/.env
+pilota-snipeit/backup/
+*.env.local
+
+# File Excel/CSV reali (contengono dati personali): solo i modelli in csv-modelli/
+dati/
+*.xlsx
+*.xls
+*.csv
+!pilota-snipeit/csv-modelli/*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Sistema
+.DS_Store
+Thumbs.db

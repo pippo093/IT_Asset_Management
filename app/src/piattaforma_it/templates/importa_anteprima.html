@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macro.html" import stato %}
+{% block titolo %}Anteprima import{% endblock %}
+{% block contenuto %}
+<div class="titolo-pagina">
+  <div>
+    <h1>Anteprima import</h1>
+    <p class="secondario">File «{{ esito.nome_file }}»: niente è stato ancora salvato.</p>
+  </div>
+</div>
+
+<div class="griglia-2">
+  {% for chiave, foglio in esito.fogli.items() %}
+  <section class="scheda" aria-labelledby="t-{{ chiave }}">
+    <h2 id="t-{{ chiave }}">Foglio «{{ foglio.definizione.nome }}»</h2>
+    <dl class="dati">
+      <dt>Righe da importare</dt><dd>{{ foglio.righe | length }}</dd>
+      <dt>Budget 2026, righe</dt><dd>{{ foglio.totali_calcolati.budget_2026_eur | euro }}</dd>
+      <dt>Budget 2026, riga TOTALE</dt><dd>{{ foglio.totali_file.get("budget_2026_eur") | euro or "—" }}</dd>
+      <dt>Budget 2027, righe</dt><dd>{{ foglio.totali_calcolati.budget_2027_eur | euro }}</dd>
+      <dt>Budget 2027, riga TOTALE</dt><dd>{{ foglio.totali_file.get("budget_2027_eur") | euro or "—" }}</dd>
+    </dl>
+    <p class="spazio-sopra">
+      {% if foglio.totali_coerenti %}{{ stato("ok", "Totali uguali a quelli del file") }}
+      {% elif foglio.totali_coerenti is none %}{{ stato("info", "Il file non ha la riga TOTALE: totali non verificati") }}
+      {% else %}{{ stato("errore", "Totali diversi da quelli del file") }}{% endif %}
+    </p>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="scheda spazio-sopra">
+  <h2>Avvisi</h2>
+  {% set da_mostrare = esito.avvisi | rejectattr("gravita", "equalto", "info") | list %}
+  {% if da_mostrare %}
+  <ul class="elenco-avvisi">
+    {% for a in da_mostrare %}
+    <li>{{ stato(a.gravita, a.foglio ~ (", riga " ~ a.riga if a.riga else "") ~ ": " ~ a.messaggio) }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>{{ stato("ok", "Nessun avviso.") }}</p>
+  {% endif %}
+  {% if esito.fogli_non_letti %}
+  <p class="secondario spazio-sopra">Fogli presenti nel file e non letti: {{ esito.fogli_non_letti | join(", ") }}.</p>
+  {% endif %}
+</section>
+
+<section class="scheda">
+  {% if esito.errori %}
+  <p>{{ stato("errore", "Il file ha errori: correggeteli e caricatelo di nuovo.") }}</p>
+  <div class="azioni">
+    <form method="post" action="/importa/annulla"><input type="hidden" name="token" value="{{ token }}"><button class="bottone secondario" type="submit">Carica un altro file</button></form>
+  </div>
+  {% else %}
+  <h2>Confermate l'import?</h2>
+  <p>Verranno importate {{ esito.software.righe | length }} voci di software e licenze e {{ esito.attivita.righe | length }} attività.
+    {% if voci_attuali or attivita_attuali %}Sostituiscono le {{ voci_attuali }} voci e le {{ attivita_attuali }} attività attuali.{% endif %}</p>
+  {% if modifiche %}
+  <p>{{ stato("attenzione", ("1 modifica fatta" if modifiche == 1 else modifiche ~ " modifiche fatte") ~ " nell'app (responsabili, date di rinnovo…) " ~ ("andrà persa." if modifiche == 1 else "andranno perse.")) }}</p>
+  {% endif %}
+  {% if utenti_registrati %}
+  <p>{{ stato("info", "Gli utenti assegnati ai software (" ~ utenti_registrati ~ ") restano: si ricollegano alle righe con lo stesso prodotto e fornitore.") }}</p>
+  {% endif %}
+  {% for servizio, numero in servizi_scollegati %}
+  <p>{{ stato("attenzione", "«" ~ servizio.prodotto ~ (" · " ~ servizio.fornitore if servizio.fornitore else "") ~ "» non è nel nuovo file: " ~ ("il suo utente resta salvato ma non si vedrà" if numero == 1 else "i suoi " ~ numero ~ " utenti restano salvati ma non si vedranno") ~ " finché il software non torna nel budget con lo stesso nome e fornitore.") }}</p>
+  {% endfor %}
+  <div class="azioni">
+    <form method="post" action="/importa/conferma"><input type="hidden" name="token" value="{{ token }}"><button class="bottone" type="submit">Conferma import</button></form>
+    <form method="post" action="/importa/annulla"><input type="hidden" name="token" value="{{ token }}"><button class="bottone secondario" type="submit">Annulla</button></form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

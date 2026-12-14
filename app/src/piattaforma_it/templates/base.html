@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <title>{% block titolo %}Piattaforma IT{% endblock %} · Piattaforma IT</title>
+  <link rel="stylesheet" href="/static/stile.css">
+  <script src="/static/vendor/htmx-2.0.11.min.js" defer></script>
+</head>
+<body>
+  <header class="testata">
+    <div class="testata-interna">
+      <a class="marchio" href="/">Piattaforma IT</a>
+      <nav class="navigazione" aria-label="Sezioni">
+        <a href="/" class="{{ 'attiva' if pagina_attiva == 'cruscotto' }}">Cruscotto</a>
+        <a href="/software" class="{{ 'attiva' if pagina_attiva == 'software' }}">Software e licenze</a>
+        <a href="/attivita" class="{{ 'attiva' if pagina_attiva == 'attivita' }}">Attività e progetti</a>
+        <a href="/controlli" class="{{ 'attiva' if pagina_attiva == 'controlli' }}">Controlli sui dati</a>
+        <a href="/importa" class="{{ 'attiva' if pagina_attiva == 'importa' }}">Importa Excel</a>
+        <span class="in-arrivo" title="Arriva con i file dei dispositivi">Hardware <small>(in arrivo)</small></span>
+        <span class="in-arrivo" title="Richiede il consenso alle API Microsoft Graph">Licenze M365 <small>(in arrivo)</small></span>
+      </nav>
+      <span class="utente">{{ utente }}</span>
+    </div>
+  </header>
+  <p class="avviso-demo">Prima demo · uso interno · i dati arrivano dai file Excel importati (budget IT e utenti per software)</p>
+  <main>
+    {% if messaggio %}<div class="messaggio" role="status">{{ messaggio }}</div>{% endif %}
+    {% block contenuto %}{% endblock %}
+  </main>
+</body>
+</html>

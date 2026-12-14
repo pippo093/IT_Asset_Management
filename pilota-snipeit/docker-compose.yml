@@ -1,0 +1,58 @@
+# Pilota Snipe-IT su un PC (prova di una o due settimane, NON produzione).
+#
+# Basato sul docker-compose ufficiale di Snipe-IT v8.8.6:
+# https://github.com/grokability/snipe-it/blob/v8.8.6/docker-compose.yml
+# Differenze rispetto all'originale:
+# - versione di Snipe-IT fissata (v8.8.6) invece di "latest";
+# - porte pubblicate solo su 127.0.0.1 (il pilota contiene dati reali);
+# - Mailpit al posto di un server di posta: le email restano sul PC
+#   e si leggono su http://localhost:8025, nessuna email esce davvero.
+#
+# Non avviare a mano: usa ./pilota.sh avvia (crea .env con password e APP_KEY).
+
+name: pilota-snipeit
+
+services:
+  app:
+    image: snipe/snipe-it:${APP_VERSION:-v8.8.6}
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - storage:/var/lib/snipeit
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+      mailpit:
+        condition: service_started
+
+  db:
+    image: mariadb:13.0.2
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    healthcheck:
+      # https://mariadb.com/kb/en/using-healthcheck-sh/#compose-file-example
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 1s
+      retries: 5
+
+  mailpit:
+    # Casella di posta finta per il pilota: https://github.com/axllent/mailpit (MIT)
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${MAILPIT_PORT:-8025}:8025"
+
+volumes:
+  db_data:
+  storage:

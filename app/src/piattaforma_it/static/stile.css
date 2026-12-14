@@ -1,0 +1,209 @@
+/* Piattaforma IT - stile di base. Colori: palette di riferimento della guida dataviz
+   (inchiostri, superfici, colori di stato sempre con icona ed etichetta). */
+:root {
+  color-scheme: light;
+  --superficie: #ffffff;
+  --piano: #f9f9f9;
+  --testo: #191919;
+  --testo-2: #666666;
+  --griglia: #e7e7e7;
+  --bordo: #c2c2c2;
+  --anello: rgba(11, 11, 11, 0.10);
+  --accento: #1b64be;
+  --accento-chiaro: #cce3fd;
+  --stato-ok: #0aac23;
+  --stato-ok-testo: #006c10;
+  --stato-attenzione: #fbb315;
+  --stato-errore: #dc3c3d;
+  --raggio: 8px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--testo);
+  background: var(--piano);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accento); }
+a:hover { text-decoration-thickness: 2px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; font-weight: 600; }
+h2 { font-size: 1.15rem; margin: 0 0 12px; font-weight: 600; }
+h3 { font-size: 1rem; margin: 0 0 8px; font-weight: 600; }
+p { margin: 0 0 10px; }
+.secondario { color: var(--testo-2); }
+.piccolo { font-size: 0.87rem; }
+
+/* Intestazione e navigazione */
+.testata {
+  background: var(--superficie);
+  border-bottom: 1px solid var(--griglia);
+}
+.testata-interna {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 56px;
+  flex-wrap: wrap;
+}
+.marchio { font-weight: 700; font-size: 1.05rem; color: var(--testo); text-decoration: none; }
+.navigazione { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+.navigazione a, .navigazione span {
+  padding: 16px 10px 14px;
+  text-decoration: none;
+  color: var(--testo-2);
+  border-bottom: 2px solid transparent;
+}
+.navigazione a:hover { color: var(--testo); }
+.navigazione a.attiva { color: var(--testo); border-bottom-color: var(--accento); font-weight: 600; }
+.navigazione .in-arrivo { color: #9c9c9c; cursor: default; }
+.navigazione .in-arrivo small { font-size: 0.75rem; }
+.utente { color: var(--testo-2); font-size: 0.87rem; }
+
+.avviso-demo {
+  max-width: 1320px;
+  margin: 16px auto 0;
+  padding: 0 24px;
+  color: var(--testo-2);
+  font-size: 0.87rem;
+}
+
+main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
+.titolo-pagina { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+
+/* Schede */
+.scheda {
+  background: var(--superficie);
+  border: 1px solid var(--anello);
+  border-radius: var(--raggio);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+.griglia-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.griglia-2 > .scheda { margin-bottom: 0; }
+@media (max-width: 900px) { .griglia-2 { grid-template-columns: 1fr; } }
+
+/* Riquadri con i numeri principali */
+.riquadri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+@media (max-width: 1000px) { .riquadri { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .riquadri { grid-template-columns: 1fr; } }
+.riquadro {
+  background: var(--superficie);
+  border: 1px solid var(--anello);
+  border-radius: var(--raggio);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.riquadro-etichetta { color: var(--testo-2); font-size: 0.9rem; }
+.riquadro-valore { font-size: 1.9rem; font-weight: 600; line-height: 1.15; }
+.riquadro-variazione { font-size: 0.9rem; }
+.riquadro-nota { color: var(--testo-2); font-size: 0.85rem; margin-top: auto; padding-top: 6px; }
+
+/* Tabelle */
+.contenitore-tabella { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--superficie); }
+th, td { padding: 8px 9px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--griglia); }
+th { font-size: 0.82rem; font-weight: 600; color: var(--testo-2); white-space: nowrap; border-bottom-color: var(--bordo); }
+th a { color: inherit; text-decoration: none; }
+th a:hover { color: var(--testo); text-decoration: underline; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tbody tr:hover { background: #f4f8fd; }
+tfoot td { font-weight: 600; border-bottom: none; border-top: 2px solid var(--bordo); }
+td .sotto { display: block; color: var(--testo-2); font-size: 0.85rem; }
+.vuoto { color: #9c9c9c; }
+
+/* Filtri */
+.filtri { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+.filtri label { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; color: var(--testo-2); }
+.filtri .casella { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 7px; color: var(--testo); font-size: 0.9rem; }
+input, select, button, textarea { font: inherit; }
+input[type="text"], input[type="search"], input[type="email"], input[type="date"], input[type="number"], select {
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: var(--superficie);
+  color: var(--testo);
+  min-width: 0;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accento);
+  outline-offset: 2px;
+}
+.bottone {
+  display: inline-block;
+  border: 1px solid var(--accento);
+  background: var(--accento);
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 7px 14px;
+  text-decoration: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+.bottone:hover { background: #1757ac; }
+.bottone.secondario { background: var(--superficie); color: var(--accento); }
+.bottone.secondario:hover { background: #f4f8fd; }
+
+/* Moduli */
+.modulo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.modulo label { display: flex; flex-direction: column; gap: 4px; font-size: 0.87rem; color: var(--testo-2); }
+.modulo .intera { grid-column: 1 / -1; }
+.modulo .errore-campo { color: var(--stato-errore); font-size: 0.82rem; }
+.modulo input, .modulo select { width: 100%; }
+@media (max-width: 560px) { .modulo { grid-template-columns: 1fr; } }
+
+dl.dati { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+dl.dati dt { color: var(--testo-2); }
+dl.dati dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* Stato: sempre icona + testo */
+.stato { display: inline-flex; align-items: center; gap: 6px; }
+.stato svg { flex: none; }
+.stato-attenzione svg { color: var(--stato-attenzione); }
+.stato-errore svg { color: var(--stato-errore); }
+.stato-ok svg { color: var(--stato-ok); }
+.stato-ok .testo-ok { color: var(--stato-ok-testo); }
+.stato-info svg { color: var(--accento); }
+.elenco-avvisi { list-style: none; padding: 0; margin: 0; }
+.elenco-avvisi li { padding: 6px 0; border-bottom: 1px solid var(--griglia); }
+.elenco-avvisi li:last-child { border-bottom: none; }
+
+.messaggio {
+  border-radius: var(--raggio);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background: var(--superficie);
+  border: 1px solid var(--anello);
+  border-left: 4px solid var(--stato-ok);
+}
+.messaggio.errore { border-left-color: var(--stato-errore); }
+.messaggio.attenzione { border-left-color: var(--stato-attenzione); }
+
+.etichetta {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #efefef;
+  color: var(--testo);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+details > summary { cursor: pointer; color: var(--accento); }
+details[open] > summary { margin-bottom: 10px; }
+.azioni { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.htmx-request .indicatore { opacity: 1; }
+.indicatore { opacity: 0; transition: opacity 200ms; color: var(--testo-2); font-size: 0.85rem; }
+.spazio-sopra { margin-top: 20px; }
+td.no-a-capo { white-space: nowrap; }
+
+/* Utenti e licenze nella scheda software */
+.titolo-sezione { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.riepilogo-licenze { display: flex; gap: 8px; flex-wrap: wrap; }
+.bottone.piccolo { padding: 3px 10px; font-size: 0.85rem; font-weight: 500; }
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

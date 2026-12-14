@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titolo %}Attività e progetti{% endblock %}
+{% block contenuto %}
+<div class="titolo-pagina">
+  <div>
+    <h1>Attività e progetti</h1>
+    <p class="secondario">Dal foglio «Attività»: servizi, progetti e altre voci di spesa di IT, ERP, Digital e SW.</p>
+  </div>
+  <a class="bottone secondario" href="/attivita/esporta{% if querystring %}?{{ querystring }}{% endif %}">Scarica Excel</a>
+</div>
+
+<form class="filtri" method="get" action="/attivita"
+      hx-get="/attivita" hx-target="#tabella" hx-trigger="change" hx-push-url="true">
+  <label>Società
+    <select name="societa">
+      <option value="">Tutte</option>
+      {% for s in societa %}<option value="{{ s.id }}" {{ 'selected' if filtri.get('societa') == s.id|string }}>{{ s.nome }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Origine
+    <select name="origine">
+      <option value="">Tutte</option>
+      {% for o in origini %}<option {{ 'selected' if filtri.get('origine') == o }}>{{ o }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>CAPEX / OPEX
+    <select name="capex_opex">
+      <option value="">Tutti</option>
+      {% for c in capex_opex %}<option {{ 'selected' if filtri.get('capex_opex') == c }}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Cerca
+    <input type="search" name="q" value="{{ filtri.get('q', '') }}" placeholder="attività, fornitore, note…"
+           hx-get="/attivita" hx-trigger="input changed delay:300ms, search" hx-target="#tabella"
+           hx-include="closest form" hx-push-url="true">
+  </label>
+  {% if filtri.get('ordina') %}<input type="hidden" name="ordina" value="{{ filtri.ordina }}"><input type="hidden" name="verso" value="{{ filtri.get('verso', '') }}">{% endif %}
+  <button class="bottone secondario" type="submit">Filtra</button>
+  <a href="/attivita">Azzera</a>
+</form>
+
+<div id="tabella" class="scheda">
+  {% include "attivita_tabella.html" %}
+</div>
+{% endblock %}

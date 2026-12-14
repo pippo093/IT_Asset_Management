@@ -1,0 +1,4 @@
+First Name,Last Name,Email,Username,Activated,Company,Location,Department,Job Title,Manager Username,start_date,locale
+Mario,Rossi,mario.rossi@example.com,mario.rossi@example.com,yes,ED S.p.A.,Milano (esempio),Ingegneria,Progettista,,2021-09-01,it-IT
+Giulia,Bianchi,giulia.bianchi@example.com,giulia.bianchi@example.com,yes,ED S.p.A.,Milano (esempio),Amministrazione,Contabile,mario.rossi@example.com,2023-01-09,it-IT
+Luca,Verdi,luca.verdi@example.com,luca.verdi@example.com,yes,ED Operations,Sede 2 (esempio),Operations,Tecnico,,2024-11-04,it-IT

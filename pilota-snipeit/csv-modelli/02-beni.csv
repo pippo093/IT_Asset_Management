@@ -1,0 +1,7 @@
+Asset Tag,Item Name,Category,Model Name,Model Number,Manufacturer,Serial Number,Status,Company,Location,Purchase Date,Purchase Cost,Supplier,Order Number,Warranty,asset_notes
+ED-000001,Laptop Mario Rossi,Laptop,Latitude 5450 (esempio),LAT5450,Dell,SN-TEST-0001,Operativo,ED S.p.A.,Milano (esempio),2025-03-10,1450.00,Fornitore Esempio,PO-2025-001,36,Dato di prova
+ED-000002,Laptop Giulia Bianchi,Laptop,ThinkPad T14 (esempio),T14G5,Lenovo,SN-TEST-0002,Operativo,ED S.p.A.,Milano (esempio),2024-06-01,1290.00,Fornitore Esempio,PO-2024-017,36,Dato di prova
+ED-000003,Stampante piano 1,Stampanti,LaserJet (esempio),LJ-M400,HP,SN-TEST-0003,Operativo,ED S.p.A.,Milano (esempio),2021-04-20,620.00,Fornitore Esempio,PO-2021-044,24,Dispositivo condiviso
+ED-000004,Telefono Luca Verdi,Telefoni,iPhone (esempio),IPH15,Apple,SN-TEST-0004,Operativo,ED Operations,Sede 2 (esempio),2025-01-15,899.00,Fornitore Esempio,PO-2025-003,12,Telefono non gestito da Intune: inserimento manuale
+ED-000005,Server file,Server,PowerEdge (esempio),R660,Dell,SN-TEST-0005,Operativo,ED S.p.A.,Milano (esempio),2022-11-30,7800.00,Fornitore Esempio,PO-2022-090,60,Server in sala tecnica
+,Laptop di scorta,Laptop,Latitude 5450 (esempio),LAT5450,Dell,SN-TEST-0006,Operativo,ED S.p.A.,Milano (esempio),2025-07-01,1450.00,Fornitore Esempio,PO-2025-020,36,Etichetta vuota: Snipe-IT genera il numero successivo

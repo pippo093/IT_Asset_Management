@@ -1,0 +1,8 @@
+Asset Tag,Name,Checkout Date,Checkin Date,Target Type,Notes
+ED-000001,giulia.bianchi@example.com,2022-01-10 09:00:00,2025-03-14 18:00:00,user,Assegnazione precedente (esempio)
+ED-000001,mario.rossi@example.com,2025-03-15 09:00:00,,user,Assegnazione attuale: Data Restituzione vuota (esempio)
+ED-000002,giulia.bianchi@example.com,2024-06-05 10:30:00,,user,Assegnazione attuale (esempio)
+ED-000003,Sede 2 (esempio),2021-05-03 08:00:00,2023-09-24 17:00:00,location,Prima in Sede 2 (esempio)
+ED-000003,Milano (esempio),2023-09-25 08:00:00,,location,Dispositivo condiviso assegnato alla sede (esempio)
+ED-000004,luca.verdi@example.com,2025-01-20 14:00:00,,user,Assegnazione attuale (esempio)
+ED-000005,Milano (esempio),2022-12-01 09:00:00,,location,Server assegnato alla sede (esempio)
