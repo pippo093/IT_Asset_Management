@@ -60,6 +60,8 @@ from .voci import (
     TIPO_SOFTWARE,
     TipoVoce,
     applica_dati,
+    budget_calcolabile,
+    con_budget_calcolato,
     controlla_nome_software,
     crea_voce,
     estrai_budget,
@@ -158,7 +160,9 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         data=formati.data_it,
         per_modulo=formati.per_modulo,
     )
-    templates.env.globals.update(TIPI=TIPI, MESSAGGI=MESSAGGI)
+    templates.env.globals.update(
+        TIPI=TIPI, MESSAGGI=MESSAGGI, budget_calcolabile=budget_calcolabile
+    )
 
     @app.middleware("http")
     async def intestazioni_sicurezza(request: Request, call_next):
@@ -397,6 +401,8 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         importi_inviati = {c: modulo[c] for c in tipo.importi if c in modulo}
         importi, errori_importi = leggi_importi(tipo.importi, importi_inviati)
         errori = errori | errori_importi
+        if tipo is TIPO_SOFTWARE:
+            importi = con_budget_calcolato(None, importi)
         if errori:
             return _pagina_nuova(request, sessione, tipo, modulo, errori)
         voce = crea_voce(sessione, tipo, valori, importi, utente_corrente(request))
@@ -610,6 +616,8 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         nuovi, errori = leggi_importi(campi, inseriti)
         if errori:
             return errori
+        if entita == "voce_software":
+            nuovi = con_budget_calcolato(oggetto, nuovi)
         utente = utente_corrente(request)
         for campo, nuovo in nuovi.items():
             vecchio = getattr(oggetto, campo)

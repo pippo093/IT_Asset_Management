@@ -97,8 +97,11 @@ firewall ([documentazione WSL](https://learn.microsoft.com/windows/wsl/networkin
 
 - Nella scheda di ogni software e di ogni attività si cambiano **tutti i dati**: nome, fornitore,
   società, reparto, origine, tipo di licenza o tipologia, CAPEX/OPEX, note, e per i software anche
-  costo unitario, quantità 2026/2027 e budget 2026/2027 (per le attività i due budget). I valori
-  sono liberi: se budget e quantità × costo non tornano, lo segnala la pagina «Controlli sui dati».
+  costo unitario e quantità 2026/2027 (per le attività i due budget). Il **budget 2026 e 2027
+  dei software si calcola da solo** come quantità × costo unitario ogni volta che li salvate; se
+  manca la quantità o il costo il budget non si tocca e si scrive a mano. Le righe importate
+  mantengono il budget del file finché non cambiate quantità o costo: se non tornano, lo segnala
+  la pagina «Controlli sui dati».
 - Importi con la virgola o con i punti delle migliaia (`1.250,50`); una casella vuota toglie il
   valore. Ogni modifica resta nello storico con chi, quando, prima e dopo.
 - **Nuova voce** (pulsante nelle liste): crea un software o un'attività a mano.

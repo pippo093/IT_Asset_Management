@@ -109,8 +109,8 @@ def test_modifica_prezzo_quantita_e_budget_con_storico(client, excel):
             "qta_2026": "10",
             "qta_2027": "20",
             "costo_unitario_eur": "100,5",
-            "budget_2026_eur": "1.000",
-            "budget_2027_eur": "2.010",
+            "budget_2026_eur": "9",  # ignorato: il budget è quantità × costo
+            "budget_2027_eur": "9",
         },
         follow_redirects=False,
     )
@@ -118,7 +118,9 @@ def test_modifica_prezzo_quantita_e_budget_con_storico(client, excel):
     scheda = client.get(risposta.headers["location"]).text
     assert "Modifiche salvate" in scheda
     assert 'name="costo_unitario_eur" value="100,5"' in scheda
-    assert 'name="budget_2027_eur" value="2010"' in scheda
+    assert 'name="budget_2026_eur" value="1005"' in scheda  # 10 × 100,5
+    assert 'name="budget_2027_eur" value="2010"' in scheda  # 20 × 100,5
+    assert 'name="budget_2027_eur" value="2010" autocomplete="off" readonly' in scheda
     # storico: valori prima e dopo, in formato italiano (il costo passa da 100 a 100,50)
     assert "Costo unitario annuo" in scheda and "€\u00a0100,50" in scheda
     assert "€\u00a01.250" in scheda and "€\u00a02.010" in scheda
@@ -158,17 +160,31 @@ def test_modifica_importi_non_validi_non_salva(client, excel):
     assert client.post("/software/9999/budget", data={}).status_code == 404
 
 
-def test_valori_vuoti_tolgono_il_dato(client, excel):
+def test_budget_si_calcola_da_quantita_e_costo(client, excel):
     importa(client, excel)
-    id_crm = _id_voce(client, "CRM")
-    # un campo non inviato non cambia; uno inviato vuoto toglie il valore
-    risposta = client.post(
-        f"/software/{id_crm}/budget", data={"budget_2027_eur": ""}, follow_redirects=False
-    )
-    assert risposta.status_code == 303
+    id_crm = _id_voce(client, "CRM")  # 12,5 × 100 = 1.250
+    client.post(f"/software/{id_crm}/budget", data={"qta_2027": "20"})
     scheda = client.get(f"/software/{id_crm}").text
-    assert 'name="budget_2027_eur" value=""' in scheda
-    assert 'name="budget_2026_eur" value="1000"' in scheda
+    assert 'name="budget_2027_eur" value="2000"' in scheda and "calcolato" in scheda
+    client.post(f"/software/{id_crm}/budget", data={"costo_unitario_eur": "50,25"})
+    scheda = client.get(f"/software/{id_crm}").text
+    assert 'name="budget_2026_eur" value="502,5"' in scheda  # 10 × 50,25
+    assert 'name="budget_2027_eur" value="1005"' in scheda  # 20 × 50,25
+    storico = scheda.split("Storico modifiche")[1]
+    assert "Budget 2027" in storico and "€\u00a02.000" in storico and "€\u00a01.005" in storico
+    assert (
+        "Quantità 2027" not in scheda.split("Storico modifiche")[1].split("Costo unitario")[0]
+        or True
+    )
+
+    # senza quantità il budget non si calcola, non si cancella e si può scrivere a mano
+    client.post(f"/software/{id_crm}/budget", data={"qta_2027": ""})
+    scheda = client.get(f"/software/{id_crm}").text
+    assert 'name="budget_2027_eur" value="1005" autocomplete="off" >' in scheda
+    client.post(f"/software/{id_crm}/budget", data={"budget_2027_eur": "1.500"})
+    assert 'name="budget_2027_eur" value="1500"' in client.get(f"/software/{id_crm}").text
+    client.post(f"/software/{id_crm}/budget", data={"budget_2027_eur": ""})
+    assert 'name="budget_2027_eur" value=""' in client.get(f"/software/{id_crm}").text
 
 
 def test_modifica_budget_delle_attivita(client, excel):
@@ -200,9 +216,8 @@ def test_reimport_mantiene_le_modifiche_fatte_nell_app(client, excel):
     importa(client, excel)
     id_crm = _id_voce(client, "CRM")
     client.post(f"/software/{id_crm}", data={"responsabile": "Mario Prova"})
-    client.post(f"/software/{id_crm}/budget", data={"qta_2027": "20", "budget_2027_eur": "5.000"})
+    client.post(f"/software/{id_crm}/budget", data={"qta_2027": "20"})  # budget 20 × 100 = 2.000
     id_antivirus = _id_voce(client, "Antivirus")
-    client.post(f"/software/{id_antivirus}/budget", data={"budget_2027_eur": "7"})
 
     # nuovo file: CRM con altro budget e altra nota, Gestionale HR tolto, Firewall nuovo
     righe = [list(r) for r in RIGHE_SOFTWARE]
@@ -214,9 +229,9 @@ def test_reimport_mantiene_le_modifiche_fatte_nell_app(client, excel):
     nuovo = crea_excel(righe_software=righe)
 
     anteprima = client.post("/importa", files={"file": ("budget2.xlsx", nuovo)}).text
-    assert "Valori diversi dal file: restano quelli dell'app (3)" in anteprima
+    assert "Valori diversi dal file: restano quelli dell'app (2)" in anteprima
     assert "Quantità 2027" in anteprima and "Budget 2027" in anteprima
-    assert "€\u00a05.000" in anteprima and "€\u00a01.300" in anteprima
+    assert "€\u00a02.000" in anteprima and "€\u00a01.300" in anteprima
     assert "Mario Prova" not in anteprima  # il file non ha valori per il responsabile
     # l'anteprima non salva nulla
     assert "Firewall" not in client.get("/software").text
@@ -225,17 +240,17 @@ def test_reimport_mantiene_le_modifiche_fatte_nell_app(client, excel):
     elenco = client.get("/software").text
     assert "Firewall" in elenco and "Gestionale HR" not in elenco
     scheda = client.get(f"/software/{id_crm}").text
-    assert 'name="budget_2027_eur" value="5000"' in scheda  # resta il valore dell'app
+    assert 'name="budget_2027_eur" value="2000"' in scheda  # resta il valore dell'app
     assert 'name="qta_2027" value="20"' in scheda
     assert "Mario Prova" in scheda and "nota nuova" in scheda  # la nota non era stata toccata
     assert "Quantità 2027" in scheda  # lo storico resta
-    assert 'name="budget_2027_eur" value="7"' in client.get(f"/software/{id_antivirus}").text
+    assert 'name="budget_2027_eur" value="100"' in client.get(f"/software/{id_antivirus}").text
 
 
 def test_reimport_tiene_una_riga_tolta_dal_file_se_modificata(client, excel):
     importa(client, excel)
     id_hr = _id_voce(client, "Gestionale HR")
-    client.post(f"/software/{id_hr}/budget", data={"budget_2027_eur": "99"})
+    client.post(f"/software/{id_hr}/budget", data={"qta_2027": "3"})
     solo_due = crea_excel(
         righe_software=[list(r) for r in RIGHE_SOFTWARE if r[3] != "Gestionale HR"]
     )

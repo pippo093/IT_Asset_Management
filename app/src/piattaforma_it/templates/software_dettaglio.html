@@ -120,6 +120,7 @@
   <section class="scheda" id="budget" aria-labelledby="t-budget">
     <h2 id="t-budget">Prezzo, quantità e budget</h2>
     <p class="secondario piccolo">Si modificano qui; ogni modifica resta nello storico e un nuovo import del budget non la cancella. Importi in euro, anche con la virgola (1.250,50).</p>
+    <p class="secondario piccolo" id="nota-calcolo">Il budget di ogni anno è <strong>quantità × costo unitario</strong> e si ricalcola da solo quando li salvate. Se manca la quantità o il costo, il budget si scrive a mano.</p>
     {% set b = valori_budget or {
       "qta_2026": voce.qta_2026 | per_modulo,
       "qta_2027": voce.qta_2027 | per_modulo,
@@ -129,8 +130,9 @@
     } %}
     <form class="modulo" method="post" action="/software/{{ voce.id }}/budget">
       {% for campo, titolo in [("qta_2026", "Quantità 2026"), ("qta_2027", "Quantità 2027"), ("costo_unitario_eur", "Costo unitario annuo (€)"), ("budget_2026_eur", "Budget 2026 (€)"), ("budget_2027_eur", "Budget 2027 (€)")] %}
-      <label>{{ titolo }}
-        <input type="text" inputmode="decimal" name="{{ campo }}" value="{{ b[campo] }}" autocomplete="off" {% if errori_budget[campo] %}aria-invalid="true"{% endif %}>
+      {% set calcolato = campo.startswith("budget") and budget_calcolabile(voce, campo[7:11] | int) %}
+      <label>{{ titolo }}{% if calcolato %} · calcolato{% endif %}
+        <input type="text" inputmode="decimal" name="{{ campo }}" value="{{ b[campo] }}" autocomplete="off"{% if calcolato %} readonly aria-describedby="nota-calcolo"{% endif %} {% if errori_budget[campo] %}aria-invalid="true"{% endif %}>
         {% if errori_budget[campo] %}<span class="errore-campo">{{ errori_budget[campo] }}</span>{% endif %}
       </label>
       {% endfor %}
