@@ -35,6 +35,13 @@ def numero(valore: object, decimali: int | None = None) -> str:
     return testo.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
 
 
+def per_modulo(valore: object) -> str:
+    """Numero da mettere in una casella di testo: 1250.50 -> "1250,5", senza migliaia."""
+    if _vuoto(valore):
+        return ""
+    return format(_decimale(valore).normalize(), "f").replace(".", ",")
+
+
 def euro(valore: object) -> str:
     """Importo in euro: senza decimali se intero, altrimenti con due decimali."""
     if _vuoto(valore):

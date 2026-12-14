@@ -29,9 +29,13 @@ from .config import Impostazioni
 from .controlli import TIPI, controlla_attivita, controlla_software, tutti_i_controlli
 from .db import crea_motore, prepara_database
 from .importa_budget import (
+    CAMPI_IMPORTI_ATTIVITA,
+    CAMPI_IMPORTI_SOFTWARE,
+    ETICHETTE_CAMPI,
     ErroreImport,
     leggi_file,
-    modifiche_esistenti,
+    numero_da_testo,
+    piano_import,
     salva_import,
 )
 from .modelli import Assegnazione, Attivita, Importazione, Modifica, Societa, VoceSoftware
@@ -63,9 +67,10 @@ CAMPI_GESTIONE = {
     "valuta": "Valuta del contratto",
     "stato": "Stato",
 }
+CAMPI_BUDGET = {campo: ETICHETTE_CAMPI[campo] for campo in CAMPI_IMPORTI_SOFTWARE}
 MESSAGGI = {
     "salvato": "Modifiche salvate.",
-    "importato": "Import completato: i dati del file sostituiscono quelli precedenti.",
+    "importato": "Import completato: le modifiche fatte nell'app sono rimaste.",
     "annullato": "Import annullato: nessun dato è stato modificato.",
     "utente_aggiunto": "Utente aggiunto.",
     "utente_tolto": "Utente tolto: resta tra gli ex utenti.",
@@ -137,6 +142,7 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         numero=formati.numero,
         percentuale=formati.percentuale,
         data=formati.data_it,
+        per_modulo=formati.per_modulo,
     )
     templates.env.globals.update(TIPI=TIPI, MESSAGGI=MESSAGGI)
 
@@ -260,6 +266,7 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             )
         ordinamenti = {
             "prodotto": VoceSoftware.prodotto,
+            "fornitore": VoceSoftware.fornitore,
             "societa": Societa.nome,
             "reparto": VoceSoftware.reparto,
             "budget_2026": VoceSoftware.budget_2026_eur,
@@ -288,7 +295,6 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             "voci": voci,
             "filtri": filtri,
             "segnalazioni": {v.id: controlla_software(v) for v in voci},
-            "utenti": utenti_per_voce(sessione, voci),
             "totale_2026": _somma([v.budget_2026_eur for v in voci]),
             "totale_2027": _somma([v.budget_2027_eur for v in voci]),
             "societa": sessione.scalars(select(Societa).order_by(Societa.nome)).all(),
@@ -350,6 +356,8 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         errori=None,
         valori_utente=None,
         errori_utente=None,
+        valori_budget=None,
+        errori_budget=None,
     ) -> dict[str, Any]:
         servizio = servizio_di(sessione, voce)
         condizione = and_(Modifica.entita == "voce_software", Modifica.entita_id == voce.id)
@@ -374,7 +382,9 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             "voce": voce,
             "segnalazioni": controlla_software(voce),
             "storico": storico,
-            "campi": CAMPI_GESTIONE | CAMPI_STORICO,
+            "campi": CAMPI_GESTIONE | CAMPI_STORICO | CAMPI_BUDGET,
+            "valori_budget": valori_budget,
+            "errori_budget": errori_budget or {},
             "frequenze": FREQUENZE,
             "valute": VALUTE,
             "valori": valori,
@@ -461,6 +471,60 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             setattr(voce, campo, nuovo)
         sessione.commit()
         return RedirectResponse(f"/software/{voce.id}?msg=salvato", status_code=303)
+
+    def _salva_importi(
+        request: Request,
+        sessione: Session,
+        oggetto: VoceSoftware | Attivita,
+        entita: str,
+        campi: tuple[str, ...],
+        inseriti: dict[str, str],
+    ) -> dict[str, str]:
+        """Controlla e salva prezzo, quantità e budget. Restituisce gli errori (nulla salvato)."""
+        nuovi, errori = _leggi_importi(campi, inseriti)
+        if errori:
+            return errori
+        utente = utente_corrente(request)
+        for campo, nuovo in nuovi.items():
+            vecchio = getattr(oggetto, campo)
+            if (vecchio is None and nuovo is None) or (
+                vecchio is not None and nuovo is not None and vecchio == nuovo
+            ):
+                continue
+            sessione.add(
+                Modifica(
+                    utente=utente,
+                    entita=entita,
+                    entita_id=oggetto.id,
+                    campo=campo,
+                    prima=_testo_importo(campo, vecchio),
+                    dopo=_testo_importo(campo, nuovo),
+                )
+            )
+            setattr(oggetto, campo, nuovo)
+        sessione.commit()
+        return {}
+
+    async def _importi_inviati(request: Request, campi: tuple[str, ...]) -> dict[str, str]:
+        """I campi inviati dal modulo. Uno non inviato resta com'è, uno vuoto toglie il valore."""
+        modulo = await request.form()
+        return {c: str(modulo[c]) for c in campi if c in modulo}
+
+    @app.post("/software/{voce_id}/budget", response_class=HTMLResponse)
+    async def software_salva_budget(request: Request, voce_id: int, sessione: Sessione):
+        voce = sessione.get(VoceSoftware, voce_id)
+        if voce is None:
+            raise HTTPException(404, "Voce non trovata")
+        inseriti = await _importi_inviati(request, CAMPI_IMPORTI_SOFTWARE)
+        errori = _salva_importi(
+            request, sessione, voce, "voce_software", CAMPI_IMPORTI_SOFTWARE, inseriti
+        )
+        if errori:
+            contesto = _contesto_dettaglio(
+                sessione, voce, valori_budget=inseriti, errori_budget=errori
+            )
+            return pagina(request, "software_dettaglio.html", contesto, stato=422)
+        return RedirectResponse(f"/software/{voce.id}?msg=salvato#budget", status_code=303)
 
     @app.post("/software/{voce_id}/utenti", response_class=HTMLResponse)
     def utente_aggiungi(
@@ -567,6 +631,24 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             return pagina(request, "attivita_tabella.html", contesto)
         return pagina(request, "attivita_elenco.html", contesto)
 
+    def _contesto_attivita(
+        sessione: Session, attivita: Attivita, valori=None, errori=None
+    ) -> dict[str, Any]:
+        storico = sessione.scalars(
+            select(Modifica)
+            .where(Modifica.entita == "attivita", Modifica.entita_id == attivita.id)
+            .order_by(Modifica.quando.desc(), Modifica.id.desc())
+        ).all()
+        stesse = controlla_attivita(sessione.scalars(select(Attivita)).all())
+        return {
+            "attivita": attivita,
+            "segnalazioni": [s for s in stesse if s.entita_id == attivita.id],
+            "storico": storico,
+            "campi": ETICHETTE_CAMPI,
+            "valori": valori,
+            "errori": errori or {},
+        }
+
     @app.get("/attivita/esporta")
     def attivita_esporta(request: Request, sessione: Sessione):
         elenco = _filtra_attivita(sessione, _filtri(request))
@@ -590,6 +672,27 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             for a in elenco
         ]
         return _excel("Attività e progetti", intestazioni, righe, "attivita-e-progetti.xlsx")
+
+    @app.get("/attivita/{attivita_id}", response_class=HTMLResponse)
+    def attivita_dettaglio(request: Request, attivita_id: int, sessione: Sessione):
+        attivita = sessione.get(Attivita, attivita_id)
+        if attivita is None:
+            raise HTTPException(404, "Attività non trovata")
+        return pagina(request, "attivita_dettaglio.html", _contesto_attivita(sessione, attivita))
+
+    @app.post("/attivita/{attivita_id}/budget", response_class=HTMLResponse)
+    async def attivita_salva_budget(request: Request, attivita_id: int, sessione: Sessione):
+        attivita = sessione.get(Attivita, attivita_id)
+        if attivita is None:
+            raise HTTPException(404, "Attività non trovata")
+        inseriti = await _importi_inviati(request, CAMPI_IMPORTI_ATTIVITA)
+        errori = _salva_importi(
+            request, sessione, attivita, "attivita", CAMPI_IMPORTI_ATTIVITA, inseriti
+        )
+        if errori:
+            contesto = _contesto_attivita(sessione, attivita, inseriti, errori)
+            return pagina(request, "attivita_dettaglio.html", contesto, stato=422)
+        return RedirectResponse(f"/attivita/{attivita.id}?msg=salvato", status_code=303)
 
     # ------------------------------------------------------------------- controlli
 
@@ -676,9 +779,8 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             {
                 "esito": esito,
                 "token": _metti_in_attesa(nome, contenuto),
-                "modifiche": modifiche_esistenti(sessione),
-                "voci_attuali": sessione.scalar(select(func.count()).select_from(VoceSoftware)),
-                "attivita_attuali": sessione.scalar(select(func.count()).select_from(Attivita)),
+                "piano": piano_import(sessione, esito),
+                "etichette": ETICHETTE_CAMPI,
                 "utenti_registrati": utenti_attivi_totali(sessione),
                 "servizi_scollegati": servizi_senza_budget(sessione, chiavi_nel_file),
             },
@@ -766,6 +868,43 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         return {"stato": "ok"}
 
     return app
+
+
+LIMITI_IMPORTI = {"qta": (Decimal("999999999.999"), 3), "importo": (Decimal("999999999999.99"), 2)}
+
+
+def _leggi_importi(
+    campi: tuple[str, ...], inseriti: dict[str, str]
+) -> tuple[dict[str, Decimal | None], dict[str, str]]:
+    """Legge quantità, costo e budget scritti a mano (anche 1.250,50). Vuoto = nessun valore."""
+    nuovi: dict[str, Decimal | None] = {}
+    errori: dict[str, str] = {}
+    for campo in campi:
+        if campo not in inseriti:
+            continue
+        numero, errore = numero_da_testo(inseriti[campo])
+        if errore or (numero is not None and not numero.is_finite()):
+            errori[campo] = "Inserite un numero, per esempio 1.250,50."
+            continue
+        if numero is not None:
+            massimo, decimali = LIMITI_IMPORTI["qta" if campo.startswith("qta") else "importo"]
+            if numero < 0:
+                errori[campo] = "Il valore non può essere negativo."
+                continue
+            if numero > massimo:
+                errori[campo] = "Il valore è troppo grande."
+                continue
+            if numero != numero.quantize(Decimal(1).scaleb(-decimali)):
+                errori[campo] = f"Al massimo {decimali} decimali."
+                continue
+        nuovi[campo] = numero
+    return nuovi, errori
+
+
+def _testo_importo(campo: str, valore: Decimal | None) -> str | None:
+    if valore is None:
+        return None
+    return formati.numero(valore) if campo.startswith("qta") else formati.euro(valore)
 
 
 def _testo_storico(valore: Any) -> str | None:

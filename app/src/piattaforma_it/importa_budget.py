@@ -16,13 +16,14 @@ import re
 import unicodedata
 import warnings
 import zipfile
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import openpyxl
-from sqlalchemy import delete, func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .formati import euro
@@ -30,7 +31,7 @@ from .modelli import Attivita, Importazione, Modifica, Societa, VoceSoftware
 
 TOLLERANZA = Decimal("0.5")
 MAX_RIGHE = 5000
-# Entità che un nuovo import del budget sostituisce (con il loro storico modifiche).
+# Entità del budget: le loro modifiche fatte nell'app sopravvivono a un nuovo import.
 ENTITA_DEL_BUDGET = ("voce_software", "attivita")
 # Limite sul contenuto decompresso dell'xlsx (protezione da file anomali).
 MAX_DECOMPRESSO = 100 * 1024 * 1024
@@ -429,27 +430,225 @@ def leggi_file(contenuto: bytes, nome_file: str) -> EsitoImport:
     )
 
 
-def modifiche_esistenti(sessione: Session) -> int:
-    """Numero di modifiche fatte nell'app che un nuovo import sostituirebbe.
+def numero_da_testo(valore: object) -> tuple[Decimal | None, str | None]:
+    """Legge un numero scritto a mano (anche 1.234,56). Restituisce (numero, errore)."""
+    return _numero(valore)
 
-    Contano solo quelle su software e attività: utenti e licenze assegnati restano.
+
+# Etichette dei campi che si possono modificare nell'app, per lo storico e le anteprime.
+ETICHETTE_CAMPI = {
+    "qta_2026": "Quantità 2026",
+    "qta_2027": "Quantità 2027",
+    "costo_unitario_eur": "Costo unitario annuo",
+    "budget_2026_eur": "Budget 2026",
+    "budget_2027_eur": "Budget 2027",
+    "responsabile": "Responsabile",
+    "data_rinnovo": "Data rinnovo",
+    "frequenza": "Frequenza",
+    "preavviso_giorni": "Preavviso (giorni)",
+    "valuta": "Valuta del contratto",
+    "stato": "Stato",
+}
+CAMPI_IMPORTI_SOFTWARE = (
+    "qta_2026",
+    "qta_2027",
+    "costo_unitario_eur",
+    "budget_2026_eur",
+    "budget_2027_eur",
+)
+CAMPI_IMPORTI_ATTIVITA = ("budget_2026_eur", "budget_2027_eur")
+
+
+@dataclass(frozen=True)
+class Specifica:
+    """Come si confrontano e si aggiornano le righe di un foglio."""
+
+    modello: type
+    entita: str
+    campi: tuple[str, ...]  # campi che arrivano dal file (la società si gestisce a parte)
+    chiave: tuple[str, ...]  # campi che dicono "è la stessa riga"
+    nome: str
+
+
+SPEC_SOFTWARE = Specifica(
+    VoceSoftware,
+    "voce_software",
+    (
+        "origine",
+        "reparto",
+        "prodotto",
+        "fornitore",
+        "tipo_licenza",
+        "qta_2026",
+        "qta_2027",
+        "costo_unitario_eur",
+        "budget_2026_eur",
+        "budget_2027_eur",
+        "data_rinnovo",
+        "responsabile",
+        "stato",
+        "note",
+    ),  # fmt: skip
+    ("origine", "societa", "reparto", "prodotto", "fornitore", "tipo_licenza"),
+    "prodotto",
+)
+SPEC_ATTIVITA = Specifica(
+    Attivita,
+    "attivita",
+    (
+        "origine",
+        "reparto",
+        "nome",
+        "fornitore",
+        "tipologia",
+        "capex_opex",
+        "budget_2026_eur",
+        "budget_2027_eur",
+        "note",
+    ),  # fmt: skip
+    ("origine", "societa", "reparto", "nome", "fornitore", "tipologia", "capex_opex"),
+    "nome",
+)
+
+
+@dataclass(frozen=True)
+class Conflitto:
+    """Un valore modificato nell'app che il file avrebbe cambiato: resta quello dell'app."""
+
+    nome: str
+    societa: str | None
+    campo: str
+    nell_app: Any
+    nel_file: Any
+
+
+@dataclass
+class PianoFoglio:
+    nuove: int = 0
+    aggiornate: int = 0
+    invariate: int = 0
+    rimosse: int = 0
+    mantenute: list[tuple[str, str | None]] = field(default_factory=list)
+    conflitti: list[Conflitto] = field(default_factory=list)
+
+
+@dataclass
+class PianoImport:
+    software: PianoFoglio
+    attivita: PianoFoglio
+
+    @property
+    def conflitti(self) -> list[Conflitto]:
+        return self.software.conflitti + self.attivita.conflitti
+
+
+def _uguali(a: Any, b: Any) -> bool:
+    if a is None or b is None:
+        return a is None and b is None
+    return a == b
+
+
+def _campi_modificati(sessione: Session, entita: str) -> dict[int, set[str]]:
+    """Per ogni riga, i campi che qualcuno ha modificato nell'app."""
+    risultato: dict[int, set[str]] = defaultdict(set)
+    for entita_id, campo in sessione.execute(
+        select(Modifica.entita_id, Modifica.campo).where(Modifica.entita == entita).distinct()
+    ):
+        risultato[entita_id].add(campo)
+    return risultato
+
+
+def _chiave(spec: Specifica, leggi) -> tuple[str, ...]:
+    return tuple(normalizza(leggi(campo)) for campo in spec.chiave)
+
+
+def _allinea(
+    sessione: Session,
+    spec: Specifica,
+    righe: list[RigaLetta],
+    trova_societa,
+    importazione: Importazione | None,
+) -> PianoFoglio:
+    """Confronta le righe del file con quelle nell'app; con una importazione le aggiorna.
+
+    - riga già presente: si aggiornano i valori del file, tranne quelli modificati nell'app;
+    - riga nuova: si aggiunge;
+    - riga non più nel file: si toglie, salvo che qualcuno l'abbia modificata nell'app.
     """
-    return (
-        sessione.scalar(
-            select(func.count()).select_from(Modifica).where(Modifica.entita.in_(ENTITA_DEL_BUDGET))
-        )
-        or 0
+    piano = PianoFoglio()
+    modificati = _campi_modificati(sessione, spec.entita)
+    per_chiave: dict[tuple[str, ...], list[Any]] = defaultdict(list)
+    for oggetto in sessione.scalars(select(spec.modello).order_by(spec.modello.id)):
+        societa = oggetto.societa.nome if oggetto.societa else None
+        per_chiave[
+            _chiave(spec, lambda c, o=oggetto, s=societa: s if c == "societa" else getattr(o, c))
+        ].append(oggetto)
+
+    def nome_di(oggetto: Any) -> tuple[str, str | None]:
+        return getattr(oggetto, spec.nome), oggetto.societa.nome if oggetto.societa else None
+
+    for riga in righe:
+        v = riga.valori
+        trovate = per_chiave.get(_chiave(spec, v.get))
+        if trovate:
+            oggetto = trovate.pop(0)
+            propri = modificati.get(oggetto.id, set())
+            cambiata = False
+            for campo in spec.campi:
+                vecchio, nuovo = getattr(oggetto, campo), v[campo]
+                if _uguali(vecchio, nuovo):
+                    continue
+                if campo in propri:
+                    if nuovo is not None:
+                        nome, societa = nome_di(oggetto)
+                        piano.conflitti.append(Conflitto(nome, societa, campo, vecchio, nuovo))
+                    continue
+                cambiata = True
+                if importazione is not None:
+                    setattr(oggetto, campo, nuovo)
+            if importazione is not None:
+                oggetto.riga_excel = riga.riga
+                oggetto.valori_originali = riga.originali
+                oggetto.importazione_id = importazione.id
+            if cambiata:
+                piano.aggiornate += 1
+            else:
+                piano.invariate += 1
+        else:
+            piano.nuove += 1
+            if importazione is not None:
+                sessione.add(
+                    spec.modello(
+                        **{campo: v[campo] for campo in spec.campi},
+                        societa=trova_societa(v["societa"]),
+                        riga_excel=riga.riga,
+                        valori_originali=riga.originali,
+                        importazione_id=importazione.id,
+                    )
+                )
+    for rimaste in per_chiave.values():
+        for oggetto in rimaste:
+            if oggetto.id in modificati:
+                piano.mantenute.append(nome_di(oggetto))
+            else:
+                piano.rimosse += 1
+                if importazione is not None:
+                    sessione.delete(oggetto)
+    return piano
+
+
+def piano_import(sessione: Session, esito: EsitoImport) -> PianoImport:
+    """Cosa farebbe l'import, senza salvare nulla: serve per l'anteprima."""
+    return PianoImport(
+        software=_allinea(sessione, SPEC_SOFTWARE, esito.software.righe, lambda _n: None, None),
+        attivita=_allinea(sessione, SPEC_ATTIVITA, esito.attivita.righe, lambda _n: None, None),
     )
 
 
 def salva_import(sessione: Session, esito: EsitoImport, utente: str) -> Importazione:
-    """Sostituisce software e attività con il contenuto del file."""
+    """Aggiorna software e attività con il file, conservando le modifiche fatte nell'app."""
     if esito.errori:
         raise ErroreImport("Il file ha errori: correggeteli prima di importare.")
-
-    sessione.execute(delete(Modifica).where(Modifica.entita.in_(ENTITA_DEL_BUDGET)))
-    sessione.execute(delete(VoceSoftware))
-    sessione.execute(delete(Attivita))
 
     societa: dict[str, Societa] = {s.nome: s for s in sessione.scalars(select(Societa))}
 
@@ -471,49 +670,7 @@ def salva_import(sessione: Session, esito: EsitoImport, utente: str) -> Importaz
     )
     sessione.add(importazione)
     sessione.flush()
-
-    for riga in esito.software.righe:
-        v = riga.valori
-        sessione.add(
-            VoceSoftware(
-                origine=v["origine"],
-                societa=trova_societa(v["societa"]),
-                reparto=v["reparto"],
-                prodotto=v["prodotto"],
-                fornitore=v["fornitore"],
-                tipo_licenza=v["tipo_licenza"],
-                qta_2026=v["qta_2026"],
-                qta_2027=v["qta_2027"],
-                costo_unitario_eur=v["costo_unitario_eur"],
-                budget_2026_eur=v["budget_2026_eur"],
-                budget_2027_eur=v["budget_2027_eur"],
-                data_rinnovo=v["data_rinnovo"],
-                responsabile=v["responsabile"],
-                stato=v["stato"],
-                note=v["note"],
-                riga_excel=riga.riga,
-                valori_originali=riga.originali,
-                importazione_id=importazione.id,
-            )
-        )
-    for riga in esito.attivita.righe:
-        v = riga.valori
-        sessione.add(
-            Attivita(
-                origine=v["origine"],
-                societa=trova_societa(v["societa"]),
-                reparto=v["reparto"],
-                nome=v["nome"],
-                fornitore=v["fornitore"],
-                tipologia=v["tipologia"],
-                capex_opex=v["capex_opex"],
-                budget_2026_eur=v["budget_2026_eur"],
-                budget_2027_eur=v["budget_2027_eur"],
-                note=v["note"],
-                riga_excel=riga.riga,
-                valori_originali=riga.originali,
-                importazione_id=importazione.id,
-            )
-        )
+    _allinea(sessione, SPEC_SOFTWARE, esito.software.righe, trova_societa, importazione)
+    _allinea(sessione, SPEC_ATTIVITA, esito.attivita.righe, trova_societa, importazione)
     sessione.flush()
     return importazione

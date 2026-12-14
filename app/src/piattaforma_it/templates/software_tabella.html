@@ -5,11 +5,11 @@
     <thead>
       <tr>
         {{ ordina("Prodotto / licenza", "prodotto", filtri, "/software") }}
+        {{ ordina("Fornitore", "fornitore", filtri, "/software") }}
         {{ ordina("Società", "societa", filtri, "/software") }}
         {{ ordina("Reparto", "reparto", filtri, "/software") }}
         <th class="num">Q.tà 2026</th>
         <th class="num">Q.tà 2027</th>
-        <th class="num">Utenti</th>
         <th class="num">Costo unit./anno</th>
         {{ ordina("Budget 2026", "budget_2026", filtri, "/software", num=true) }}
         {{ ordina("Budget 2027", "budget_2027", filtri, "/software", num=true) }}
@@ -22,12 +22,12 @@
       {% for v in voci %}
       {% set da_verificare = segnalazioni[v.id] | selectattr("categoria", "equalto", "verificare") | list %}
       <tr>
-        <td><a href="/software/{{ v.id }}">{{ v.prodotto }}</a>{% if v.fornitore and v.fornitore != v.prodotto %}<span class="sotto">{{ v.fornitore }}</span>{% endif %}</td>
+        <td><a href="/software/{{ v.id }}">{{ v.prodotto }}</a></td>
+        <td>{{ v.fornitore or "" }}</td>
         <td class="no-a-capo">{{ v.societa.nome if v.societa }}</td>
         <td>{{ v.reparto or "" }}</td>
         <td class="num">{{ v.qta_2026 | numero }}</td>
         <td class="num">{{ v.qta_2027 | numero }}</td>
-        <td class="num">{% if utenti[v.id] %}<a href="/software/{{ v.id }}#utenti">{{ utenti[v.id] }}</a>{% else %}<span class="vuoto">—</span>{% endif %}</td>
         <td class="num">{{ v.costo_unitario_eur | euro }}</td>
         <td class="num">{{ v.budget_2026_eur | euro }}</td>
         <td class="num">{{ v.budget_2027_eur | euro }}</td>
@@ -50,5 +50,4 @@
     </tfoot>
     {% endif %}
   </table>
-  {% if voci %}<p class="secondario piccolo spazio-sopra">«Utenti»: persone registrate per quel prodotto e fornitore. Se lo stesso software è nel budget di più società, le sue righe mostrano lo stesso elenco (con la società di ogni persona).</p>{% endif %}
 </div>

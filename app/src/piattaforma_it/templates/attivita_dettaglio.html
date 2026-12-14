@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macro.html" import stato %}
+{% block titolo %}{{ attivita.nome }}{% endblock %}
+{% block contenuto %}
+<p class="piccolo"><a href="/attivita">Attività e progetti</a> › {{ attivita.nome }}</p>
+<div class="titolo-pagina">
+  <div>
+    <h1>{{ attivita.nome }}</h1>
+    <p>
+      {% if attivita.fornitore %}<span class="etichetta">Fornitore: {{ attivita.fornitore }}</span>{% endif %}
+      {% if attivita.societa %}<span class="etichetta">{{ attivita.societa.nome }}</span>{% endif %}
+      {% if attivita.reparto %}<span class="etichetta">Reparto: {{ attivita.reparto }}</span>{% endif %}
+      {% if attivita.capex_opex %}<span class="etichetta">{{ attivita.capex_opex }}</span>{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if errori %}<div class="messaggio errore" role="alert">Controllate i campi evidenziati: le modifiche non sono state salvate.</div>{% endif %}
+{% for s in segnalazioni %}<p>{{ stato("attenzione", s.messaggio) }}</p>{% endfor %}
+
+<div class="griglia-2">
+  <section class="scheda" id="budget" aria-labelledby="t-budget">
+    <h2 id="t-budget">Budget</h2>
+    <p class="secondario piccolo">Si modifica qui; ogni modifica resta nello storico e un nuovo import del budget non la cancella. Importi in euro, anche con la virgola (1.250,50).</p>
+    {% set b = valori or {
+      "budget_2026_eur": attivita.budget_2026_eur | per_modulo,
+      "budget_2027_eur": attivita.budget_2027_eur | per_modulo,
+    } %}
+    <form class="modulo" method="post" action="/attivita/{{ attivita.id }}/budget">
+      {% for campo, titolo in [("budget_2026_eur", "Budget / Act 2026 (€)"), ("budget_2027_eur", "Budget 2027 (€)")] %}
+      <label>{{ titolo }}
+        <input type="text" inputmode="decimal" name="{{ campo }}" value="{{ b[campo] }}" autocomplete="off" {% if errori[campo] %}aria-invalid="true"{% endif %}>
+        {% if errori[campo] %}<span class="errore-campo">{{ errori[campo] }}</span>{% endif %}
+      </label>
+      {% endfor %}
+      <div class="intera azioni"><button class="bottone" type="submit">Salva</button></div>
+    </form>
+  </section>
+
+  <section class="scheda" aria-labelledby="t-dati">
+    <h2 id="t-dati">Dati dal budget</h2>
+    <dl class="dati">
+      <dt>Tipologia</dt><dd>{{ attivita.tipologia or "—" }}</dd>
+      <dt>Note</dt><dd>{{ attivita.note or "—" }}</dd>
+      <dt>Origine</dt><dd>foglio «{{ attivita.origine or "?" }}» del budget, riga {{ attivita.riga_excel }} di «Attività»</dd>
+    </dl>
+    {% if attivita.valori_originali %}
+    <details>
+      <summary>Valori così come sono nel file importato</summary>
+      <dl class="dati">
+        {% for titolo, valore in attivita.valori_originali.items() %}<dt>{{ titolo }}</dt><dd>{{ valore }}</dd>{% endfor %}
+      </dl>
+    </details>
+    {% endif %}
+  </section>
+</div>
+
+<section class="scheda" aria-labelledby="t-storico">
+  <h2 id="t-storico">Storico modifiche</h2>
+  {% if storico %}
+  <table>
+    <thead><tr><th>Quando</th><th>Chi</th><th>Campo</th><th>Prima</th><th>Dopo</th></tr></thead>
+    <tbody>
+      {% for m in storico %}
+      <tr>
+        <td>{{ m.quando | data }}</td>
+        <td>{{ m.utente }}</td>
+        <td>{{ campi.get(m.campo, m.campo) }}</td>
+        <td>{{ m.prima if m.prima is not none else "—" }}</td>
+        <td>{{ m.dopo if m.dopo is not none else "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="secondario">Nessuna modifica fatta nell'app.</p>
+  {% endif %}
+</section>
+{% endblock %}

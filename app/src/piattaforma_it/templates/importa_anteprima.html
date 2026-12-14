@@ -54,10 +54,39 @@
   </div>
   {% else %}
   <h2>Confermate l'import?</h2>
-  <p>Verranno importate {{ esito.software.righe | length }} voci di software e licenze e {{ esito.attivita.righe | length }} attività.
-    {% if voci_attuali or attivita_attuali %}Sostituiscono le {{ voci_attuali }} voci e le {{ attivita_attuali }} attività attuali.{% endif %}</p>
-  {% if modifiche %}
-  <p>{{ stato("attenzione", ("1 modifica fatta" if modifiche == 1 else modifiche ~ " modifiche fatte") ~ " nell'app (responsabili, date di rinnovo…) " ~ ("andrà persa." if modifiche == 1 else "andranno perse.")) }}</p>
+  <p>Dal file: {{ esito.software.righe | length }} voci di software e licenze e {{ esito.attivita.righe | length }} attività. Le modifiche fatte nell'app (prezzi, quantità, budget, responsabili, date…) restano.</p>
+  <div class="contenitore-tabella">
+    <table>
+      <thead><tr><th></th><th class="num">Nuove</th><th class="num">Aggiornate dal file</th><th class="num">Già uguali</th><th class="num">Tolte (non più nel file)</th><th class="num">Tenute (modificate nell'app)</th></tr></thead>
+      <tbody>
+        {% for titolo, p in [("Software e licenze", piano.software), ("Attività", piano.attivita)] %}
+        <tr><th scope="row">{{ titolo }}</th><td class="num">{{ p.nuove }}</td><td class="num">{{ p.aggiornate }}</td><td class="num">{{ p.invariate }}</td><td class="num">{{ p.rimosse }}</td><td class="num">{{ p.mantenute | length }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% for p in [piano.software, piano.attivita] %}{% for nome, societa in p.mantenute %}
+  <p>{{ stato("info", "«" ~ nome ~ "»" ~ (" (" ~ societa ~ ")" if societa else "") ~ " non è più nel file, ma è stata modificata nell'app: resta.") }}</p>
+  {% endfor %}{% endfor %}
+  {% if piano.conflitti %}
+  <h3 class="spazio-sopra">Valori diversi dal file: restano quelli dell'app ({{ piano.conflitti | length }})</h3>
+  <div class="contenitore-tabella">
+    <table>
+      <thead><tr><th>Voce</th><th>Campo</th><th class="num">Nell'app</th><th class="num">Nel file</th></tr></thead>
+      <tbody>
+        {% for c in piano.conflitti[:50] %}
+        <tr>
+          <td>{{ c.nome }}{% if c.societa %}<span class="sotto">{{ c.societa }}</span>{% endif %}</td>
+          <td>{{ etichette.get(c.campo, c.campo) }}</td>
+          {% if c.campo.startswith("qta") %}<td class="num">{{ c.nell_app | numero or "—" }}</td><td class="num">{{ c.nel_file | numero }}</td>
+          {% elif c.campo.startswith("budget") or c.campo.startswith("costo") %}<td class="num">{{ c.nell_app | euro or "—" }}</td><td class="num">{{ c.nel_file | euro }}</td>
+          {% else %}<td class="num">{{ c.nell_app if c.nell_app is not none else "—" }}</td><td class="num">{{ c.nel_file if c.nel_file is not none else "—" }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if piano.conflitti | length > 50 %}<p class="secondario piccolo">Mostrati i primi 50.</p>{% endif %}
   {% endif %}
   {% if utenti_registrati %}
   <p>{{ stato("info", "Gli utenti assegnati ai software (" ~ utenti_registrati ~ ") restano: si ricollegano alle righe con lo stesso prodotto e fornitore.") }}</p>

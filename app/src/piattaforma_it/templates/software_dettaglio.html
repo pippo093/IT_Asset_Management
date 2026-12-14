@@ -108,22 +108,33 @@
 </section>
 
 <div class="griglia-2">
-  <section class="scheda" aria-labelledby="t-budget">
-    <h2 id="t-budget">Dati dal budget</h2>
-    <dl class="dati">
+  <section class="scheda" id="budget" aria-labelledby="t-budget">
+    <h2 id="t-budget">Prezzo, quantità e budget</h2>
+    <p class="secondario piccolo">Si modificano qui; ogni modifica resta nello storico e un nuovo import del budget non la cancella. Importi in euro, anche con la virgola (1.250,50).</p>
+    {% set b = valori_budget or {
+      "qta_2026": voce.qta_2026 | per_modulo,
+      "qta_2027": voce.qta_2027 | per_modulo,
+      "costo_unitario_eur": voce.costo_unitario_eur | per_modulo,
+      "budget_2026_eur": voce.budget_2026_eur | per_modulo,
+      "budget_2027_eur": voce.budget_2027_eur | per_modulo,
+    } %}
+    <form class="modulo" method="post" action="/software/{{ voce.id }}/budget">
+      {% for campo, titolo in [("qta_2026", "Quantità 2026"), ("qta_2027", "Quantità 2027"), ("costo_unitario_eur", "Costo unitario annuo (€)"), ("budget_2026_eur", "Budget 2026 (€)"), ("budget_2027_eur", "Budget 2027 (€)")] %}
+      <label>{{ titolo }}
+        <input type="text" inputmode="decimal" name="{{ campo }}" value="{{ b[campo] }}" autocomplete="off" {% if errori_budget[campo] %}aria-invalid="true"{% endif %}>
+        {% if errori_budget[campo] %}<span class="errore-campo">{{ errori_budget[campo] }}</span>{% endif %}
+      </label>
+      {% endfor %}
+      <div class="intera azioni"><button class="bottone" type="submit">Salva</button></div>
+    </form>
+    <dl class="dati spazio-sopra">
       <dt>Tipo licenza</dt><dd>{{ voce.tipo_licenza or "—" }}</dd>
-      <dt>Quantità 2026</dt><dd>{{ voce.qta_2026 | numero or "—" }}</dd>
-      <dt>Quantità 2027</dt><dd>{{ voce.qta_2027 | numero or "—" }}</dd>
-      <dt>Costo unitario annuo</dt><dd>{{ voce.costo_unitario_eur | euro or "—" }}</dd>
-      <dt>Budget 2026</dt><dd>{{ voce.budget_2026_eur | euro or "—" }}</dd>
-      <dt>Budget 2027</dt><dd>{{ voce.budget_2027_eur | euro or "—" }}</dd>
       <dt>Note</dt><dd>{{ voce.note or "—" }}</dd>
       <dt>Origine</dt><dd>foglio «{{ voce.origine or "?" }}» del budget, riga {{ voce.riga_excel }} di «Software e Licenze»</dd>
     </dl>
-    <p class="secondario piccolo spazio-sopra">Questi dati arrivano dal file Excel: per ora si correggono nel file e si reimporta.</p>
     {% if voce.valori_originali %}
     <details>
-      <summary>Valori così come sono nel file</summary>
+      <summary>Valori così come sono nel file importato</summary>
       <dl class="dati">
         {% for titolo, valore in voce.valori_originali.items() %}<dt>{{ titolo }}</dt><dd>{{ valore }}</dd>{% endfor %}
       </dl>
@@ -207,7 +218,7 @@
     </tbody>
   </table>
   {% else %}
-  <p class="secondario">Nessuna modifica dall'ultimo import.</p>
+  <p class="secondario">Nessuna modifica fatta nell'app.</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -66,12 +66,11 @@ def id_societa(client, nome) -> str:
 
 
 def conteggio_utenti(client, prodotto, societa=None) -> str:
-    """Testo della colonna «Utenti» nell'elenco per la riga indicata."""
+    """Numero di utenti attivi scritto nella scheda della riga indicata (— se nessuno)."""
     voce = id_voce(client, prodotto, societa)
-    pagina = client.get("/software", params={"q": prodotto}).text
-    if f'href="/software/{voce}#utenti">' not in pagina:
-        return "—"
-    return re.search(rf'href="/software/{voce}#utenti">(\d+)<', pagina).group(1)
+    scheda = client.get(f"/software/{voce}").text
+    trovato = re.search(r"(\d+) utent[ei] attiv[oi]", scheda)
+    return trovato.group(1) if trovato and trovato.group(1) != "0" else "—"
 
 
 def test_chiavi_senza_accenti_maiuscole_e_punteggiatura():

@@ -17,7 +17,7 @@
     <tbody>
       {% for a in elenco %}
       <tr>
-        <td>{{ a.nome }}{% if a.fornitore %}<span class="sotto">{{ a.fornitore }}</span>{% endif %}
+        <td><a href="/attivita/{{ a.id }}">{{ a.nome }}</a>{% if a.fornitore %}<span class="sotto">{{ a.fornitore }}</span>{% endif %}
           {% for s in segnalazioni.get(a.id, []) %}<span class="sotto">{{ stato("attenzione", s.breve or s.messaggio) }}</span>{% endfor %}</td>
         <td>{{ a.origine or "" }}</td>
         <td class="no-a-capo">{{ a.societa.nome if a.societa }}</td>
