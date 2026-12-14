@@ -31,6 +31,7 @@ from .db import crea_motore, prepara_database
 from .importa_budget import (
     CAMPI_IMPORTI_ATTIVITA,
     CAMPI_IMPORTI_SOFTWARE,
+    CAMPI_STIMA,
     ETICHETTE_CAMPI,
     ErroreImport,
     leggi_file,
@@ -55,7 +56,9 @@ from .utenti import (
     valida_utente,
 )
 from .voci import (
+    ESITI,
     ETICHETTE_DATI,
+    STATI,
     TIPO_ATTIVITA,
     TIPO_SOFTWARE,
     TipoVoce,
@@ -66,6 +69,7 @@ from .voci import (
     estrai_budget,
     leggi_importi,
     leggi_testi,
+    stima_budget,
     testo_importo,
     valori_dati,
 )
@@ -159,7 +163,9 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         data=formati.data_it,
         per_modulo=formati.per_modulo,
     )
-    templates.env.globals.update(TIPI=TIPI, MESSAGGI=MESSAGGI)
+    templates.env.globals.update(
+        TIPI=TIPI, MESSAGGI=MESSAGGI, stima_budget=stima_budget, ESITI=ESITI, STATI=STATI
+    )
 
     @app.middleware("http")
     async def intestazioni_sicurezza(request: Request, call_next):
@@ -269,6 +275,10 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             query = query.where(VoceSoftware.reparto == filtri["reparto"])
         if filtri.get("origine"):
             query = query.where(VoceSoftware.origine == filtri["origine"])
+        if filtri.get("fornitore"):
+            query = query.where(VoceSoftware.fornitore == filtri["fornitore"])
+        if filtri.get("stato"):
+            query = query.where(_condizione_stato(VoceSoftware, filtri["stato"]))
         if testo := filtri.get("q", "").strip():
             modello = f"%{testo}%"
             query = query.where(
@@ -297,7 +307,25 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         ).all()
         if filtri.get("avvisi"):
             voci = [v for v in voci if controlla_software(v)]
-        return list(voci)
+        return _per_esito(voci, filtri.get("esito"))
+
+    def _condizione_stato(modello: Any, valore: str):
+        """«__vuoto» = stato non impostato."""
+        return modello.stato.is_(None) if valore == "__vuoto" else modello.stato == valore
+
+    def _colonne_stima(oggetto: Any) -> tuple[Decimal | None, str | None]:
+        stima = stima_budget(oggetto)
+        if stima is None:
+            return None, None
+        return stima.totale, ESITI.get(stima.esito or "")
+
+    def _per_esito(voci: Any, esito: str | None) -> list:
+        """Filtra per stima di spesa: under, in linea, over o «senza stima»."""
+        if not esito:
+            return list(voci)
+        if esito == "__vuoto":
+            return [v for v in voci if (s := stima_budget(v)) is None or s.esito is None]
+        return [v for v in voci if (s := stima_budget(v)) is not None and s.esito == esito]
 
     def _filtri(request: Request) -> dict[str, str]:
         return {k: v for k, v in request.query_params.items() if v}
@@ -315,6 +343,7 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             "societa": sessione.scalars(select(Societa).order_by(Societa.nome)).all(),
             "reparti": _valori_distinti(sessione, VoceSoftware.reparto),
             "origini": _valori_distinti(sessione, VoceSoftware.origine),
+            "fornitori": _valori_distinti(sessione, VoceSoftware.fornitore),
             "querystring": request.url.query,
         }
         if _solo_tabella(request):
@@ -328,7 +357,8 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             "Società", "Reparto", "Prodotto / Licenza", "Fornitore", "Tipo licenza",
             "Q.tà 2026", "Q.tà 2027", "Costo unitario €/anno", "Budget 2026 €",
             "Budget 2027 €", "Data rinnovo", "Responsabile", "Frequenza",
-            "Preavviso (giorni)", "Valuta", "Stato", "Origine", "Note", "Utenti registrati",
+            "Preavviso (giorni)", "Valuta", "Stato", "Già speso 2026 €", "Da spendere 2026 €",
+            "Stima 2026 €", "Stima vs budget", "Origine", "Note", "Utenti registrati",
         ]  # fmt: skip
         utenti = utenti_per_voce(sessione, voci)
         righe = [
@@ -349,6 +379,9 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
                 v.preavviso_giorni,
                 v.valuta,
                 v.stato,
+                v.speso_2026_eur,
+                v.da_spendere_2026_eur,
+                *_colonne_stima(v),
                 v.origine,
                 v.note,
                 utenti[v.id],
@@ -364,6 +397,7 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         elenchi = {
             "societa": [s.nome for s in sessione.scalars(select(Societa).order_by(Societa.nome))],
             "origine": _valori_distinti(sessione, tipo.modello.origine),
+            "stati": list(STATI),
         }
         if tipo is TIPO_ATTIVITA:
             elenchi["capex_opex"] = sorted(
@@ -408,7 +442,7 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
 
     async def _dati_salva(request: Request, sessione: Session, tipo: TipoVoce, oggetto: Any):
         modulo = await _modulo(request)
-        valori, errori = leggi_testi(tipo, modulo)
+        valori, errori = leggi_testi(tipo, modulo, oggetto)
         if (
             not errori
             and tipo is TIPO_SOFTWARE
@@ -540,7 +574,6 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         frequenza: Annotated[str, Form()] = "",
         preavviso_giorni: Annotated[str, Form()] = "",
         valuta: Annotated[str, Form()] = "",
-        stato: Annotated[str, Form()] = "",
     ):
         voce = sessione.get(VoceSoftware, voce_id)
         if voce is None:
@@ -552,12 +585,10 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             "frequenza": frequenza.strip(),
             "preavviso_giorni": preavviso_giorni.strip(),
             "valuta": valuta.strip().upper(),
-            "stato": stato.strip(),
         }
         nuovi: dict[str, Any] = {}
         errori: dict[str, str] = {}
         nuovi["responsabile"] = inseriti["responsabile"][:200] or None
-        nuovi["stato"] = inseriti["stato"][:50] or None
         try:
             nuovi["data_rinnovo"] = (
                 date.fromisoformat(inseriti["data_rinnovo"]) if inseriti["data_rinnovo"] else None
@@ -646,10 +677,9 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         voce = sessione.get(VoceSoftware, voce_id)
         if voce is None:
             raise HTTPException(404, "Voce non trovata")
-        inseriti = await _importi_inviati(request, CAMPI_IMPORTI_SOFTWARE)
-        errori = _salva_importi(
-            request, sessione, voce, "voce_software", CAMPI_IMPORTI_SOFTWARE, inseriti
-        )
+        campi = CAMPI_IMPORTI_SOFTWARE + CAMPI_STIMA
+        inseriti = await _importi_inviati(request, campi)
+        errori = _salva_importi(request, sessione, voce, "voce_software", campi, inseriti)
         if errori:
             contesto = _contesto_dettaglio(
                 sessione, voce, valori_budget=inseriti, errori_budget=errori
@@ -717,6 +747,10 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             query = query.where(Attivita.origine == filtri["origine"])
         if filtri.get("capex_opex"):
             query = query.where(Attivita.capex_opex == filtri["capex_opex"])
+        if filtri.get("fornitore"):
+            query = query.where(Attivita.fornitore == filtri["fornitore"])
+        if filtri.get("stato"):
+            query = query.where(_condizione_stato(Attivita, filtri["stato"]))
         if testo := filtri.get("q", "").strip():
             modello = f"%{testo}%"
             query = query.where(
@@ -741,7 +775,7 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         elenco = sessione.scalars(
             query.order_by(colonna.asc() if crescente else colonna.desc(), Attivita.id)
         ).all()
-        return list(elenco)
+        return _per_esito(elenco, filtri.get("esito"))
 
     @app.get("/attivita", response_class=HTMLResponse)
     def attivita_elenco(request: Request, sessione: Sessione):
@@ -760,6 +794,7 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             "societa": sessione.scalars(select(Societa).order_by(Societa.nome)).all(),
             "origini": _valori_distinti(sessione, Attivita.origine),
             "capex_opex": _valori_distinti(sessione, Attivita.capex_opex),
+            "fornitori": _valori_distinti(sessione, Attivita.fornitore),
             "querystring": request.url.query,
         }
         if _solo_tabella(request):
@@ -793,7 +828,8 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         elenco = _filtra_attivita(sessione, _filtri(request))
         intestazioni = [
             "Origine", "Società", "Reparto", "Attività / Progetto", "Fornitore", "Tipologia",
-            "CAPEX / OPEX", "Budget 2026 / Act 2026 €", "Budget 2027 €", "Note",
+            "CAPEX / OPEX", "Budget 2026 / Act 2026 €", "Budget 2027 €", "Stato",
+            "Già speso 2026 €", "Da spendere 2026 €", "Stima 2026 €", "Stima vs budget", "Note",
         ]  # fmt: skip
         righe = [
             [
@@ -806,6 +842,10 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
                 a.capex_opex,
                 a.budget_2026_eur,
                 a.budget_2027_eur,
+                a.stato,
+                a.speso_2026_eur,
+                a.da_spendere_2026_eur,
+                *_colonne_stima(a),
                 a.note,
             ]  # fmt: skip
             for a in elenco
@@ -824,10 +864,9 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         attivita = sessione.get(Attivita, attivita_id)
         if attivita is None:
             raise HTTPException(404, "Attività non trovata")
-        inseriti = await _importi_inviati(request, CAMPI_IMPORTI_ATTIVITA)
-        errori = _salva_importi(
-            request, sessione, attivita, "attivita", CAMPI_IMPORTI_ATTIVITA, inseriti
-        )
+        campi = CAMPI_IMPORTI_ATTIVITA + CAMPI_STIMA
+        inseriti = await _importi_inviati(request, campi)
+        errori = _salva_importi(request, sessione, attivita, "attivita", campi, inseriti)
         if errori:
             contesto = _contesto_attivita(sessione, attivita, inseriti, errori)
             return pagina(request, "attivita_dettaglio.html", contesto, stato=422)

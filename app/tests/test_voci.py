@@ -210,3 +210,103 @@ def test_reimport_non_cancella_le_voci_create_a_mano_e_riconosce_quelle_rinomina
     assert "Strumento Nuovo" in elenco and "Antivirus Pro" in elenco
     assert "Antivirus<" not in elenco.replace("Antivirus Pro", "")  # nessun doppione
     assert "nota dal file" in client.get(f"/software/{voce}").text
+
+
+def id_prima_attivita(client) -> int:
+    return int(re.search(r'href="/attivita/(\d+)"', client.get("/attivita").text).group(1))
+
+
+def test_stato_e_stima_di_spesa_nel_software(client, excel):
+    importa(client, excel)
+    voce = id_voce(client, "CRM", "Alfa")
+    client.post(f"/software/{voce}/budget", data={"budget_2026_eur": "1000"})
+    risposta = client.post(f"/software/{voce}/dati", data={
+        "prodotto": "CRM", "fornitore": "Fornitore Uno", "societa": "Alfa S.p.A.",
+        "stato": "Da approvare",
+    }, follow_redirects=False)  # fmt: skip
+    assert risposta.status_code == 303
+    # Uno stato fuori elenco non si salva.
+    rifiutata = client.post(f"/software/{voce}/dati", data={
+        "prodotto": "CRM", "fornitore": "Fornitore Uno", "societa": "Alfa S.p.A.",
+        "stato": "Boh",
+    })  # fmt: skip
+    assert rifiutata.status_code == 422 and "Scegliete uno stato dall" in rifiutata.text
+
+    client.post(
+        f"/software/{voce}/budget", data={"speso_2026_eur": "400", "da_spendere_2026_eur": "700"}
+    )
+    scheda = client.get(f"/software/{voce}").text
+    assert "Over budget +€\xa0100" in scheda
+    elenco = client.get("/software", params={"q": "CRM"}).text
+    assert "Da approvare" in elenco and "Over budget" in elenco
+
+    client.post(f"/software/{voce}/budget", data={"da_spendere_2026_eur": "500"})
+    assert "Under budget −" in client.get(f"/software/{voce}").text  # 400 + 500 < 1000
+    client.post(f"/software/{voce}/budget", data={"da_spendere_2026_eur": "600"})
+    assert "In linea" in client.get(f"/software/{voce}").text
+
+
+def test_filtri_per_stato_e_stima(client, excel):
+    importa(client, excel)
+    voce = id_voce(client, "CRM", "Alfa")
+    client.post(f"/software/{voce}/budget", data={
+        "budget_2026_eur": "1000", "speso_2026_eur": "1500",
+    })  # fmt: skip
+    client.post(f"/software/{voce}/dati", data={
+        "prodotto": "CRM", "fornitore": "Fornitore Uno", "societa": "Alfa S.p.A.",
+        "stato": "Approvato",
+    })  # fmt: skip
+    solo_over = client.get("/software", params={"esito": "over"}).text
+    assert f'href="/software/{voce}">' in solo_over
+    assert 'href="/software/' + str(id_voce(client, "Antivirus")) + '">' not in solo_over
+    assert (
+        f'href="/software/{voce}">' not in client.get("/software", params={"esito": "under"}).text
+    )
+    senza = client.get("/software", params={"esito": "__vuoto"}).text
+    assert f'href="/software/{voce}">' not in senza
+    approvati = client.get("/software", params={"stato": "Approvato"}).text
+    assert f'href="/software/{voce}">' in approvati
+    assert (
+        f'href="/software/{voce}">' not in client.get("/software", params={"stato": "__vuoto"}).text
+    )
+    assert (
+        f'href="/software/{voce}">'
+        in client.get("/software", params={"fornitore": "Fornitore Uno"}).text
+    )
+    assert (
+        f'href="/software/{voce}">'
+        not in client.get("/software", params={"fornitore": "Fornitore Quattro"}).text
+    )
+
+
+def test_stato_stima_e_filtri_nelle_attivita(client, excel):
+    importa(client, excel)
+    att = id_prima_attivita(client)
+    scheda = client.get(f"/attivita/{att}").text
+    dati = {
+        "nome": re.search(r'name="nome"[^>]*value="([^"]*)"', scheda).group(1),
+        "societa": re.search(r'name="societa"[^>]*value="([^"]*)"', scheda).group(1),
+        "stato": "Informazioni mancanti",
+    }
+    assert (
+        client.post(f"/attivita/{att}/dati", data=dati, follow_redirects=False).status_code == 303
+    )
+    client.post(f"/attivita/{att}/budget", data={
+        "budget_2026_eur": "1000", "speso_2026_eur": "200", "da_spendere_2026_eur": "300",
+    })  # fmt: skip
+    assert "Under budget −" in client.get(f"/attivita/{att}").text
+    elenco = client.get(
+        "/attivita", params={"stato": "Informazioni mancanti", "esito": "under"}
+    ).text
+    assert f'href="/attivita/{att}">' in elenco and "Informazioni mancanti" in elenco
+    assert f'href="/attivita/{att}">' not in client.get("/attivita", params={"esito": "over"}).text
+    esportato = openpyxl.load_workbook(io.BytesIO(client.get("/attivita/esporta").content)).active
+    assert "Stima vs budget" in [c.value for c in esportato[1]]
+
+
+def test_i_valori_di_spesa_non_vanno_nel_file_budget_ma_restano_dopo_il_reimport(client, excel):
+    importa(client, excel)
+    voce = id_voce(client, "CRM", "Alfa")
+    client.post(f"/software/{voce}/budget", data={"speso_2026_eur": "123"})
+    importa(client, excel)
+    assert "€\xa0123" in client.get(f"/software/{voce}").text

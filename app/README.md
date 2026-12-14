@@ -118,6 +118,15 @@ firewall ([documentazione WSL](https://learn.microsoft.com/windows/wsl/networkin
   il cambio viene bloccato (non si uniscono due elenchi da soli).
 - Non c'è ancora l'eliminazione di una voce.
 
+## Stato e stima di spesa
+
+- **Stato** (Informazioni mancanti, Da approvare, Approvato) si sceglie dai «Dati generali» di ogni voce.
+- **Già speso 2026** e **Da spendere 2026** si scrivono nella scheda, accanto al budget. La stima è la loro
+  somma, confrontata con il budget 2026: *Under budget*, *In linea* o *Over budget* (con la differenza).
+  Se ne manca uno vale zero; senza nessuno dei due non c'è stima.
+- Nelle elenchi si filtra per Fornitore, Stato e Stima di spesa. «Scarica elenco filtrato» contiene
+  anche queste colonne; «Estrai Excel» no, perché ha il formato del file budget.
+
 ## Utenti e licenze
 
 - Ogni persona ha la sua licenza (es. «Pro», «Standard»), la società, la data da cui ce l'ha

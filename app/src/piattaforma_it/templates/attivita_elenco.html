@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macro.html" import filtri_stato %}
 {% block titolo %}Attività e progetti{% endblock %}
 {% block contenuto %}
 <div class="titolo-pagina">
@@ -33,6 +34,13 @@
       {% for c in capex_opex %}<option {{ 'selected' if filtri.get('capex_opex') == c }}>{{ c }}</option>{% endfor %}
     </select>
   </label>
+  <label>Fornitore
+    <select name="fornitore">
+      <option value="">Tutti</option>
+      {% for f in fornitori %}<option {{ 'selected' if filtri.get('fornitore') == f }}>{{ f }}</option>{% endfor %}
+    </select>
+  </label>
+  {{ filtri_stato(filtri, STATI) }}
   <label>Cerca
     <input type="search" name="q" value="{{ filtri.get('q', '') }}" placeholder="attività, fornitore, note…"
            hx-get="/attivita" hx-trigger="input changed delay:300ms, search" hx-target="#tabella"

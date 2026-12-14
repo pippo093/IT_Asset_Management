@@ -1,4 +1,4 @@
-{% from "_macro.html" import ordina, stato %}
+{% from "_macro.html" import ordina, stato, esito_stima %}
 {# Tabella delle voci: pagina intera o solo questa parte quando filtra htmx. #}
 <div class="contenitore-tabella">
   <table>
@@ -16,6 +16,10 @@
         {{ ordina("Rinnovo", "rinnovo", filtri, "/software") }}
         <th>Responsabile</th>
         <th>Da verificare</th>
+        <th>Stato</th>
+        <th class="num">Già speso 2026</th>
+        <th class="num">Da spendere 2026</th>
+        <th>Stima vs budget 2026</th>
       </tr>
     </thead>
     <tbody>
@@ -34,9 +38,13 @@
         <td class="no-a-capo">{% if v.data_rinnovo %}{{ v.data_rinnovo | data }}{% else %}<span class="vuoto">da inserire</span>{% endif %}</td>
         <td class="no-a-capo">{% if v.responsabile %}{{ v.responsabile }}{% else %}<span class="vuoto">da inserire</span>{% endif %}</td>
         <td class="no-a-capo">{% if da_verificare %}<a href="/software/{{ v.id }}">{{ stato("attenzione", da_verificare | length ~ (" incoerenza" if da_verificare | length == 1 else " incoerenze")) }}</a>{% endif %}</td>
+        <td class="no-a-capo">{{ v.stato or "" }}</td>
+        <td class="num">{{ v.speso_2026_eur | euro }}</td>
+        <td class="num">{{ v.da_spendere_2026_eur | euro }}</td>
+        <td class="no-a-capo">{{ esito_stima(stima_budget(v)) }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="12" class="vuoto">Nessuna voce con questi filtri.</td></tr>
+      <tr><td colspan="16" class="vuoto">Nessuna voce con questi filtri.</td></tr>
       {% endfor %}
     </tbody>
     {% if voci %}
@@ -45,7 +53,7 @@
         <td colspan="7">Totale ({{ voci | length }} {{ "voce" if voci | length == 1 else "voci" }})</td>
         <td class="num">{{ totale_2026 | euro }}</td>
         <td class="num">{{ totale_2027 | euro }}</td>
-        <td colspan="3"></td>
+        <td colspan="7"></td>
       </tr>
     </tfoot>
     {% endif %}

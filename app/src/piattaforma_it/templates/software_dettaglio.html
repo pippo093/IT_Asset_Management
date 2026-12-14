@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macro.html" import stato, campi_generali %}
+{% from "_macro.html" import stato, campi_generali, esito_stima %}
 {% block titolo %}{{ voce.prodotto }}{% endblock %}
 {% block contenuto %}
 <p class="piccolo"><a href="/software">Software e licenze</a> › {{ voce.prodotto }}</p>
@@ -138,9 +138,11 @@
       "costo_unitario_eur": voce.costo_unitario_eur | per_modulo,
       "budget_2026_eur": voce.budget_2026_eur | per_modulo,
       "budget_2027_eur": voce.budget_2027_eur | per_modulo,
+      "speso_2026_eur": voce.speso_2026_eur | per_modulo,
+      "da_spendere_2026_eur": voce.da_spendere_2026_eur | per_modulo,
     } %}
     <form class="modulo" method="post" action="/software/{{ voce.id }}/budget" data-calcolo-budget>
-      {% for campo, titolo in [("qta_2026", "Quantità 2026"), ("qta_2027", "Quantità 2027"), ("costo_unitario_eur", "Costo unitario annuo (€)"), ("budget_2026_eur", "Budget 2026 (€)"), ("budget_2027_eur", "Budget 2027 (€)")] %}
+      {% for campo, titolo in [("qta_2026", "Quantità 2026"), ("qta_2027", "Quantità 2027"), ("costo_unitario_eur", "Costo unitario annuo (€)"), ("budget_2026_eur", "Budget 2026 (€)"), ("budget_2027_eur", "Budget 2027 (€)"), ("speso_2026_eur", "Già speso 2026 (€)"), ("da_spendere_2026_eur", "Da spendere 2026 (€)")] %}
       <label>{{ titolo }}
         <input type="text" inputmode="decimal" name="{{ campo }}" value="{{ b[campo] }}" autocomplete="off" {% if errori_budget[campo] %}aria-invalid="true"{% endif %}>
         {% if errori_budget[campo] %}<span class="errore-campo">{{ errori_budget[campo] }}</span>{% endif %}
@@ -148,6 +150,8 @@
       {% endfor %}
       <div class="intera azioni"><button class="bottone" type="submit">Salva</button></div>
     </form>
+    {% set stima = stima_budget(voce) %}
+    <p class="spazio-sopra">{% if stima %}Stima 2026 (già speso + da spendere): <strong>{{ stima.totale | euro }}</strong> {{ esito_stima(stima) }}{% else %}<span class="secondario">Inserite «già speso» e/o «da spendere» per vedere la stima rispetto al budget 2026.</span>{% endif %}</p>
     <dl class="dati spazio-sopra">
       <dt>Provenienza</dt><dd>{% if voce.riga_excel %}foglio «{{ voce.origine or "?" }}» del budget, riga {{ voce.riga_excel }} di «Software e Licenze»{% else %}creata a mano nell'app{% endif %}</dd>
     </dl>
@@ -170,7 +174,6 @@
       "frequenza": voce.frequenza or "",
       "preavviso_giorni": voce.preavviso_giorni if voce.preavviso_giorni is not none else "",
       "valuta": voce.valuta or "",
-      "stato": voce.stato or "",
     } %}
     <form class="modulo" method="post" action="/software/{{ voce.id }}">
       <label>Responsabile
@@ -197,9 +200,6 @@
           {% for x in valute %}<option {{ 'selected' if v.valuta == x }}>{{ x }}</option>{% endfor %}
         </select>
         {% if errori.valuta %}<span class="errore-campo">{{ errori.valuta }}</span>{% endif %}
-      </label>
-      <label>Stato
-        <input type="text" name="stato" maxlength="50" value="{{ v.stato }}" placeholder="es. attivo, da disdire…">
       </label>
       <div class="intera azioni"><button class="bottone" type="submit">Salva</button></div>
     </form>

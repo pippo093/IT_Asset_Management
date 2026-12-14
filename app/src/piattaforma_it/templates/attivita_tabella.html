@@ -1,4 +1,4 @@
-{% from "_macro.html" import ordina, stato %}
+{% from "_macro.html" import ordina, stato, esito_stima %}
 <div class="contenitore-tabella">
   <table>
     <thead>
@@ -12,6 +12,10 @@
         {{ ordina("Budget/actual 2026", "budget_2026", filtri, "/attivita", num=true) }}
         {{ ordina("Budget 2027", "budget_2027", filtri, "/attivita", num=true) }}
         <th>Note</th>
+        <th>Stato</th>
+        <th class="num">Già speso 2026</th>
+        <th class="num">Da spendere 2026</th>
+        <th>Stima vs budget 2026</th>
       </tr>
     </thead>
     <tbody>
@@ -27,9 +31,13 @@
         <td class="num">{{ a.budget_2026_eur | euro }}</td>
         <td class="num">{{ a.budget_2027_eur | euro }}</td>
         <td class="piccolo">{{ a.note or "" }}</td>
+        <td class="no-a-capo">{{ a.stato or "" }}</td>
+        <td class="num">{{ a.speso_2026_eur | euro }}</td>
+        <td class="num">{{ a.da_spendere_2026_eur | euro }}</td>
+        <td class="no-a-capo">{{ esito_stima(stima_budget(a)) }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="9" class="vuoto">Nessuna attività con questi filtri.</td></tr>
+      <tr><td colspan="13" class="vuoto">Nessuna attività con questi filtri.</td></tr>
       {% endfor %}
     </tbody>
     {% if elenco %}
@@ -38,7 +46,7 @@
         <td colspan="6">Totale ({{ elenco | length }} {{ "voce" if elenco | length == 1 else "voci" }})</td>
         <td class="num">{{ totale_2026 | euro }}</td>
         <td class="num">{{ totale_2027 | euro }}</td>
-        <td></td>
+        <td colspan="5"></td>
       </tr>
     </tfoot>
     {% endif %}

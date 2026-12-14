@@ -28,7 +28,14 @@
 {% macro campi_generali(campi, valori, errori, elenchi) -%}
 {% for c in campi %}
 <label{% if c.tipo == "area" %} class="intera"{% endif %}>{{ c.etichetta }}{% if c.obbligatorio %} *{% endif %}
-  {% if c.tipo == "area" %}
+  {% if c.tipo == "scelta" %}
+  {% set attuale = valori.get(c.nome) or "" %}
+  <select name="{{ c.nome }}"{% if errori.get(c.nome) %} aria-invalid="true"{% endif %}>
+    <option value="">—</option>
+    {% for x in elenchi[c.lista] %}<option {{ 'selected' if attuale == x }}>{{ x }}</option>{% endfor %}
+    {% if attuale and attuale not in elenchi[c.lista] %}<option selected>{{ attuale }}</option>{% endif %}
+  </select>
+  {% elif c.tipo == "area" %}
   <textarea name="{{ c.nome }}" maxlength="{{ c.massimo }}" rows="3"{% if errori.get(c.nome) %} aria-invalid="true"{% endif %}>{{ valori.get(c.nome) or "" }}</textarea>
   {% else %}
   <input type="text" name="{{ c.nome }}" maxlength="{{ c.massimo }}" value="{{ valori.get(c.nome) or "" }}" autocomplete="off"{% if c.lista %} list="elenco-{{ c.lista }}"{% endif %}{% if c.obbligatorio %} required{% endif %}{% if errori.get(c.nome) %} aria-invalid="true"{% endif %}>
@@ -36,5 +43,35 @@
   {% if errori.get(c.nome) %}<span class="errore-campo">{{ errori[c.nome] }}</span>{% endif %}
 </label>
 {% endfor %}
-{% for nome, suggerimenti in elenchi.items() %}<datalist id="elenco-{{ nome }}">{% for x in suggerimenti %}<option value="{{ x }}">{% endfor %}</datalist>{% endfor %}
+{% for nome, suggerimenti in elenchi.items() if nome != "stati" %}<datalist id="elenco-{{ nome }}">{% for x in suggerimenti %}<option value="{{ x }}">{% endfor %}</datalist>{% endfor %}
+{%- endmacro %}
+
+
+{# Esito della stima di spesa 2026 rispetto al budget 2026, con testo e icona. #}
+{% macro esito_stima(s) -%}
+{%- if s and s.esito == "under" -%}{{ stato("ok", "Under budget −" ~ (s.differenza | abs | euro)) }}
+{%- elif s and s.esito == "in_linea" -%}{{ stato("ok", "In linea") }}
+{%- elif s and s.esito == "over" -%}{{ stato("attenzione", "Over budget +" ~ (s.differenza | euro)) }}
+{%- elif s -%}<span class="vuoto">budget mancante</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# Caselle di filtro per stato e stima di spesa (comuni alle due elenchi). #}
+{% macro filtri_stato(filtri, STATI) -%}
+<label>Stato
+  <select name="stato">
+    <option value="">Tutti</option>
+    {% for x in STATI %}<option {{ 'selected' if filtri.get('stato') == x }}>{{ x }}</option>{% endfor %}
+    <option value="__vuoto" {{ 'selected' if filtri.get('stato') == '__vuoto' }}>Non impostato</option>
+  </select>
+</label>
+<label>Stima di spesa
+  <select name="esito">
+    <option value="">Tutte</option>
+    <option value="under" {{ 'selected' if filtri.get('esito') == 'under' }}>Under budget</option>
+    <option value="in_linea" {{ 'selected' if filtri.get('esito') == 'in_linea' }}>In linea</option>
+    <option value="over" {{ 'selected' if filtri.get('esito') == 'over' }}>Over budget</option>
+    <option value="__vuoto" {{ 'selected' if filtri.get('esito') == '__vuoto' }}>Senza stima</option>
+  </select>
+</label>
 {%- endmacro %}

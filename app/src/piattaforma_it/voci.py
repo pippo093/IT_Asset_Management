@@ -39,8 +39,8 @@ class CampoDati:
     etichetta: str
     massimo: int
     obbligatorio: bool = False
-    tipo: str = "testo"  # "testo" oppure "area" (testo su più righe)
-    lista: str | None = None  # nome dell'elenco di suggerimenti
+    tipo: str = "testo"  # "testo", "area" (più righe) oppure "scelta" (solo i valori dell'elenco)
+    lista: str | None = None  # nome dell'elenco di suggerimenti (o di scelte)
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,7 @@ CAMPI_SOFTWARE = (
     CampoDati("reparto", "Reparto", 100),
     CampoDati("origine", "Origine (foglio del budget)", 50, lista="origine"),
     CampoDati("tipo_licenza", "Tipo di licenza", 100),
+    CampoDati("stato", "Stato", 50, tipo="scelta", lista="stati"),
     CampoDati("note", "Note", 2000, tipo="area"),
 )
 CAMPI_ATTIVITA = (
@@ -73,6 +74,7 @@ CAMPI_ATTIVITA = (
     CampoDati("origine", "Origine (foglio del budget)", 50, lista="origine"),
     CampoDati("tipologia", "Tipologia", 100),
     CampoDati("capex_opex", "CAPEX / OPEX", 20, lista="capex_opex"),
+    CampoDati("stato", "Stato", 50, tipo="scelta", lista="stati"),
     CampoDati("note", "Note", 2000, tipo="area"),
 )
 TIPO_SOFTWARE = TipoVoce(
@@ -87,6 +89,36 @@ TIPO_ATTIVITA = TipoVoce(
 ETICHETTE_DATI = {c.nome: c.etichetta for c in CAMPI_SOFTWARE + CAMPI_ATTIVITA} | {
     "creata": "Voce",
 }
+
+STATI = ("Informazioni mancanti", "Da approvare", "Approvato")
+
+
+@dataclass(frozen=True)
+class Stima:
+    """Stima della spesa 2026: già speso + da spendere, confrontata con il budget 2026."""
+
+    totale: Decimal
+    differenza: Decimal | None  # stima − budget; None se il budget manca
+    esito: str | None  # "under", "in_linea", "over" o None
+
+
+ESITI = {"under": "Under budget", "in_linea": "In linea", "over": "Over budget"}
+
+
+def stima_budget(oggetto: Any) -> Stima | None:
+    """None se non è stato inserito né «già speso» né «da spendere» (un solo valore vale
+    come totale: l'altro conta zero)."""
+    speso = oggetto.speso_2026_eur
+    da_spendere = oggetto.da_spendere_2026_eur
+    if speso is None and da_spendere is None:
+        return None
+    totale = (speso or Decimal(0)) + (da_spendere or Decimal(0))
+    if oggetto.budget_2026_eur is None:
+        return Stima(totale, None, None)
+    differenza = totale - oggetto.budget_2026_eur
+    esito = "under" if differenza < 0 else "over" if differenza > 0 else "in_linea"
+    return Stima(totale, differenza, esito)
+
 
 # ----------------------------------------------------------------- importi a mano
 
@@ -176,9 +208,12 @@ def valori_dati(tipo: TipoVoce, oggetto: Any) -> dict[str, str]:
 
 
 def leggi_testi(
-    tipo: TipoVoce, inseriti: dict[str, str]
+    tipo: TipoVoce, inseriti: dict[str, str], attuale: Any = None
 ) -> tuple[dict[str, str | None], dict[str, str]]:
-    """Controlla i dati generali. Un campo non inviato vale vuoto."""
+    """Controlla i dati generali. Un campo non inviato vale vuoto.
+
+    Per il campo a scelta vale solo uno stato dell'elenco (o quello già salvato).
+    """
     valori: dict[str, str | None] = {}
     errori: dict[str, str] = {}
     for c in tipo.campi:
@@ -189,6 +224,13 @@ def leggi_testi(
             errori[c.nome] = "Campo obbligatorio."
         elif len(testo) > c.massimo:
             errori[c.nome] = f"Al massimo {c.massimo} caratteri."
+        elif (
+            c.tipo == "scelta"
+            and testo
+            and testo not in STATI
+            and testo != getattr(attuale, c.nome, None)
+        ):
+            errori[c.nome] = "Scegliete uno stato dall'elenco."
         valori[c.nome] = testo or None
     return valori, errori
 

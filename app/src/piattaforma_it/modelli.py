@@ -62,6 +62,8 @@ class VoceSoftware(Base):
     costo_unitario_eur: Mapped[Decimal | None] = mapped_column(Importo)
     budget_2026_eur: Mapped[Decimal | None] = mapped_column(Importo)
     budget_2027_eur: Mapped[Decimal | None] = mapped_column(Importo)
+    speso_2026_eur: Mapped[Decimal | None] = mapped_column(Importo)
+    da_spendere_2026_eur: Mapped[Decimal | None] = mapped_column(Importo)
     note: Mapped[str | None] = mapped_column(Text)
     # Dati di gestione: nell'Excel ci sono le prime tre colonne (vuote), gli altri
     # campi sono quelli concordati per gli abbonamenti. Si modificano nell'app.
@@ -94,6 +96,9 @@ class Attivita(Base):
     capex_opex: Mapped[str | None] = mapped_column(String(20))
     budget_2026_eur: Mapped[Decimal | None] = mapped_column(Importo)
     budget_2027_eur: Mapped[Decimal | None] = mapped_column(Importo)
+    speso_2026_eur: Mapped[Decimal | None] = mapped_column(Importo)
+    da_spendere_2026_eur: Mapped[Decimal | None] = mapped_column(Importo)
+    stato: Mapped[str | None] = mapped_column(String(50))
     note: Mapped[str | None] = mapped_column(Text)
     riga_excel: Mapped[int | None] = mapped_column(Integer)
     valori_originali: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)

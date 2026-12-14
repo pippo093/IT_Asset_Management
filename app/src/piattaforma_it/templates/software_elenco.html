@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macro.html" import filtri_stato %}
 {% block titolo %}Software e licenze{% endblock %}
 {% block contenuto %}
 <div class="titolo-pagina">
@@ -33,6 +34,13 @@
       {% for o in origini %}<option {{ 'selected' if filtri.get('origine') == o }}>{{ o }}</option>{% endfor %}
     </select>
   </label>
+  <label>Fornitore
+    <select name="fornitore">
+      <option value="">Tutti</option>
+      {% for f in fornitori %}<option {{ 'selected' if filtri.get('fornitore') == f }}>{{ f }}</option>{% endfor %}
+    </select>
+  </label>
+  {{ filtri_stato(filtri, STATI) }}
   <label>Cerca
     <input type="search" name="q" value="{{ filtri.get('q', '') }}" placeholder="prodotto, fornitore, note…"
            hx-get="/software" hx-trigger="input changed delay:300ms, search" hx-target="#tabella"

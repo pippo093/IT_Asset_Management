@@ -462,7 +462,10 @@ ETICHETTE_CAMPI = {
     "preavviso_giorni": "Preavviso (giorni)",
     "valuta": "Valuta del contratto",
     "stato": "Stato",
+    "speso_2026_eur": "Già speso 2026",
+    "da_spendere_2026_eur": "Da spendere 2026",
 }
+CAMPI_STIMA = ("speso_2026_eur", "da_spendere_2026_eur")
 CAMPI_IMPORTI_SOFTWARE = (
     "qta_2026",
     "qta_2027",
