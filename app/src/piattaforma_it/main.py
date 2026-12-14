@@ -666,7 +666,9 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
         email: Annotated[str, Form()] = "",
         societa: Annotated[str, Form()] = "",
         licenza: Annotated[str, Form()] = "",
+        ruolo: Annotated[str, Form()] = "",
         dal: Annotated[str, Form()] = "",
+        ultimo_accesso: Annotated[str, Form()] = "",
         note: Annotated[str, Form()] = "",
     ):
         voce = sessione.get(VoceSoftware, voce_id)
@@ -677,7 +679,9 @@ def create_app(impostazioni: Impostazioni | None = None) -> FastAPI:
             "email": email,
             "societa": societa,
             "licenza": licenza,
+            "ruolo": ruolo,
             "dal": dal,
+            "ultimo_accesso": ultimo_accesso,
             "note": note,
         }
         dati, errori = valida_utente(sessione, servizio_di(sessione, voce), inseriti)

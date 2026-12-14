@@ -145,7 +145,9 @@ class Assegnazione(Base):
     utente_chiave: Mapped[str] = mapped_column(String(260), index=True)
     societa_id: Mapped[int | None] = mapped_column(ForeignKey("societa.id"))
     licenza: Mapped[str | None] = mapped_column(String(200))
+    ruolo: Mapped[str | None] = mapped_column(String(100))  # es. Admin, Member
     dal: Mapped[date | None] = mapped_column(Date)
+    ultimo_accesso: Mapped[date | None] = mapped_column(Date)
     al: Mapped[date | None] = mapped_column(Date)  # data in cui è stata tolta
     fonte: Mapped[str] = mapped_column(String(300))  # "a mano" oppure "import: <file>"
     note: Mapped[str | None] = mapped_column(Text)

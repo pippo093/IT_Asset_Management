@@ -30,6 +30,8 @@ La prima volta la build richiede qualche minuto. Poi aprite `http://localhost:80
    (totali e avvisi) e confermate.
 2. **Importa Excel → Utenti per software**: scaricate il modello, compilatelo e caricatelo.
    Gli utenti si possono anche aggiungere a mano dalla scheda di ogni software.
+   Colonne del modello: Software, Fornitore, Utente, Email, Società, Licenza, User role, Dal,
+   Last Access, Note. «Dal» e «Last Access» accettano date di Excel o testo `aaaa-mm-gg hh:mm:ss UTC`.
 
 Comandi utili (sempre nella cartella `app`):
 

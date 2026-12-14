@@ -155,6 +155,8 @@ class DatiUtente:
     licenza: str | None
     dal: date | None
     note: str | None
+    ruolo: str | None = None
+    ultimo_accesso: date | None = None
 
     @property
     def chiave(self) -> tuple[str, str]:
@@ -190,6 +192,13 @@ def valida_utente(
         except ValueError:
             errori["dal"] = "Data non valida."
 
+    ultimo_accesso = None
+    if inseriti.get("ultimo_accesso", "").strip():
+        try:
+            ultimo_accesso = date.fromisoformat(inseriti["ultimo_accesso"].strip())
+        except ValueError:
+            errori["ultimo_accesso"] = "Data non valida."
+
     dati = DatiUtente(
         nome=nome,
         email=email or None,
@@ -197,6 +206,8 @@ def valida_utente(
         licenza=" ".join(inseriti.get("licenza", "").split())[:200] or None,
         dal=dal,
         note=inseriti.get("note", "").strip()[:1000] or None,
+        ruolo=" ".join(inseriti.get("ruolo", "").split())[:100] or None,
+        ultimo_accesso=ultimo_accesso,
     )
     if not errori:
         for a in assegnazioni(sessione, servizio):
@@ -222,7 +233,9 @@ def aggiungi_utente(
         utente_chiave=chiave_utente(dati.nome, dati.email),
         societa_id=dati.societa_id,
         licenza=dati.licenza,
+        ruolo=dati.ruolo,
         dal=dati.dal,
+        ultimo_accesso=dati.ultimo_accesso,
         fonte=fonte[:300],
         note=dati.note,
         valori_originali=originali or {},
@@ -300,7 +313,23 @@ COLONNE = (
         "Licenza o piano della persona, es. «Pro», «Standard», «Business Premium».",
     ),
     ColonnaUtenti(
-        "dal", ("Dal", "Data assegnazione"), False, "Data da cui ha la licenza (gg/mm/aaaa)."
+        "ruolo",
+        ("User role", "Ruolo", "Ruolo utente", "Role"),
+        False,
+        "Ruolo della persona nel software, es. «Admin», «Member».",
+    ),
+    ColonnaUtenti(
+        "dal",
+        ("Dal", "Data assegnazione"),
+        False,
+        "Data da cui ha la licenza: gg/mm/aaaa oppure aaaa-mm-gg, anche con l'ora "
+        "(es. 2024-02-12 11:56:23 UTC).",
+    ),
+    ColonnaUtenti(
+        "ultimo_accesso",
+        ("Last Access", "Ultimo accesso", "Last login", "Ultimo login"),
+        False,
+        "Data dell'ultimo accesso al software, nello stesso formato di «Dal».",
     ),
     ColonnaUtenti("note", ("Note",), False, "Testo libero."),
 )
@@ -384,7 +413,9 @@ def _cambi(assegnazione: Assegnazione, dati: DatiUtente) -> dict[str, Any]:
         "utente_email": dati.email,
         "societa_id": dati.societa_id,
         "licenza": dati.licenza,
+        "ruolo": dati.ruolo,
         "dal": dati.dal,
+        "ultimo_accesso": dati.ultimo_accesso,
         "note": dati.note,
     }
     return {
@@ -507,11 +538,15 @@ def leggi_file_utenti(sessione: Session, contenuto: bytes, nome_file: str) -> Es
         dal, errore_data = _data(grezzi["dal"])
         if errore_data:
             avviso(f"«Dal»: {errore_data}, il campo resta vuoto.")
+        ultimo_accesso, errore_accesso = _data(grezzi["ultimo_accesso"])
+        if errore_accesso:
+            avviso(f"«Last Access»: {errore_accesso}, il campo resta vuoto.")
         if not valida or voce is None:
             continue
 
         licenza = _testo(grezzi["licenza"])
         note = _testo(grezzi["note"])
+        ruolo = _testo(grezzi["ruolo"])
         dati = DatiUtente(
             nome=nome[:200],
             email=email,
@@ -519,6 +554,8 @@ def leggi_file_utenti(sessione: Session, contenuto: bytes, nome_file: str) -> Es
             licenza=licenza[:200] if licenza else None,
             dal=dal,
             note=note[:1000] if note else None,
+            ruolo=ruolo[:100] if ruolo else None,
+            ultimo_accesso=ultimo_accesso,
         )
         chiave = chiave_servizio(voce.prodotto, voce.fornitore)
         if prima := gia_lette.get((chiave, dati.chiave)):
@@ -601,7 +638,7 @@ def crea_modello(sessione: Session) -> bytes:
     foglio = cartella.active
     foglio.title = FOGLIO
     foglio.append([c.titoli[0] for c in COLONNE])
-    for cella, larghezza in zip(foglio[1], (28, 20, 26, 32, 22, 22, 12, 30), strict=True):
+    for cella, larghezza in zip(foglio[1], (28, 20, 26, 32, 22, 22, 14, 14, 14, 30), strict=True):
         cella.font = Font(bold=True)
         foglio.column_dimensions[cella.column_letter].width = larghezza
     foglio.freeze_panes = "A2"

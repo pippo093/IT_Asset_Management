@@ -18,7 +18,7 @@ import warnings
 import zipfile
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -26,7 +26,7 @@ import openpyxl
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .formati import euro
+from .formati import FUSO_ORARIO, euro
 from .modelli import Attivita, Importazione, Modifica, Societa, VoceSoftware
 
 TOLLERANZA = Decimal("0.5")
@@ -227,6 +227,20 @@ def _data(valore: object) -> tuple[date | None, str | None]:
                 return datetime.strptime(testo, formato).date(), None
             except ValueError:
                 continue
+        # Data e ora, anche in UTC come negli export dei programmi: es. 2024-02-12 11:56:23 UTC
+        in_utc = bool(re.search(r"\s*(UTC|Z)$", testo))
+        senza_fuso = re.sub(r"\s*(UTC|Z)$", "", testo)
+        for formato in (
+            "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M",
+            "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M",
+        ):  # fmt: skip
+            try:
+                momento = datetime.strptime(senza_fuso, formato)
+            except ValueError:
+                continue
+            if in_utc:
+                momento = momento.replace(tzinfo=UTC).astimezone(FUSO_ORARIO)
+            return momento.date(), None
     return None, f"non è una data («{valore}»)"
 
 

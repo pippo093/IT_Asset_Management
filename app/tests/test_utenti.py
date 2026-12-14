@@ -346,3 +346,61 @@ def test_modello_utenti_ed_esportazione(client, excel):
     colonna = intestazioni.index("Utenti registrati")
     valori = {r[2].value: r[colonna].value for r in foglio.iter_rows(min_row=2)}
     assert valori["CRM"] == 1 and valori["Antivirus"] == 0
+
+
+INTESTAZIONE_CON_RUOLO = [
+    "Software", "Fornitore", "Utente", "Email", "Società", "Licenza",
+    "User role", "Dal", "Last Access", "Note",
+]  # fmt: skip
+
+
+def test_import_con_user_role_e_last_access(client, excel):
+    from datetime import datetime
+
+    importa(client, excel)
+    righe = [
+        ["CRM", "Fornitore Uno", "Mario Esempio", MARIO, "Alfa S.p.A.", "Standard", "Admin",
+         "2024-02-12 11:56:23 UTC", datetime(2025, 3, 4, 9, 30), "nota"],
+        ["CRM", "Fornitore Uno", "Anna Prova", "anna.prova@example.com", "Alfa S.p.A.", None,
+         "Member", None, "2025-03-05 08:00:00", None],
+    ]  # fmt: skip
+    risposta = importa_utenti(client, excel_utenti(righe, INTESTAZIONE_CON_RUOLO))
+    assert risposta.status_code == 303
+    scheda = client.get(f"/software/{id_voce(client, 'CRM', 'Alfa')}").text
+    assert "Admin" in scheda and "Member" in scheda
+    assert "12/02/2024" in scheda
+    assert "04/03/2025" in scheda and "05/03/2025" in scheda
+
+
+def test_modello_utenti_ha_ruolo_e_ultimo_accesso_nell_ordine_atteso(client, excel):
+    importa(client, excel)
+    modello = client.get("/importa/utenti/modello")
+    foglio = openpyxl.load_workbook(io.BytesIO(modello.content))["Utenti"]
+    assert [c.value for c in foglio[1] if c.value] == INTESTAZIONE_CON_RUOLO
+
+
+def test_aggiunta_a_mano_con_ruolo_e_ultimo_accesso(client, excel):
+    importa(client, excel)
+    voce = id_voce(client, "CRM", "Alfa")
+    client.post(
+        f"/software/{voce}/utenti",
+        data={"nome": "Mario Esempio", "ruolo": "Admin", "ultimo_accesso": "2025-06-30"},
+    )
+    scheda = client.get(f"/software/{voce}").text
+    assert "Admin" in scheda and "30/06/2025" in scheda
+
+
+def test_database_senza_le_nuove_colonne_viene_aggiornato(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+
+    from piattaforma_it.db import _aggiungi_colonne_mancanti
+    from piattaforma_it.modelli import Base
+
+    motore = create_engine(f"sqlite:///{tmp_path / 'vecchio.db'}")
+    Base.metadata.create_all(motore)
+    with motore.begin() as conn:
+        conn.execute(text("ALTER TABLE assegnazione DROP COLUMN ruolo"))
+        conn.execute(text("ALTER TABLE assegnazione DROP COLUMN ultimo_accesso"))
+    _aggiungi_colonne_mancanti(motore)
+    colonne = {c["name"] for c in inspect(motore).get_columns("assegnazione")}
+    assert {"ruolo", "ultimo_accesso"} <= colonne

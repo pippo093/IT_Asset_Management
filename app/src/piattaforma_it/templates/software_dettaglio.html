@@ -31,14 +31,16 @@
   <p class="riepilogo-licenze">{% for licenza, numero in per_licenza %}<span class="etichetta">{{ licenza or "licenza non indicata" }}: {{ numero }}</span> {% endfor %}</p>
   <div class="contenitore-tabella">
     <table>
-      <thead><tr><th>Utente</th><th>Licenza</th><th>Società</th><th>Dal</th><th>Fonte</th><th><span class="nascosto">Azioni</span></th></tr></thead>
+      <thead><tr><th>Utente</th><th>Licenza</th><th>Ruolo</th><th>Società</th><th>Dal</th><th>Ultimo accesso</th><th>Fonte</th><th><span class="nascosto">Azioni</span></th></tr></thead>
       <tbody>
         {% for a in utenti_attivi %}
         <tr>
           <td>{{ a.utente_nome }}{% if a.utente_email %}<span class="sotto">{{ a.utente_email }}</span>{% endif %}</td>
           <td>{{ a.licenza or "—" }}</td>
+          <td>{{ a.ruolo or "—" }}</td>
           <td class="no-a-capo">{{ a.societa.nome if a.societa else "—" }}</td>
           <td class="no-a-capo">{{ (a.dal | data) or "—" }}</td>
+          <td class="no-a-capo">{{ (a.ultimo_accesso | data) or "—" }}</td>
           <td class="secondario">{{ a.fonte }}</td>
           <td class="no-a-capo"><form method="post" action="/software/{{ voce.id }}/utenti/{{ a.id }}/togli"><button class="bottone secondario piccolo" type="submit" aria-label="Togli {{ a.utente_nome }}">Togli</button></form></td>
         </tr>
@@ -66,6 +68,9 @@
         <input type="text" name="licenza" maxlength="200" value="{{ u.licenza }}" list="licenze-usate" placeholder="es. Pro, Standard…" autocomplete="off">
         <datalist id="licenze-usate">{% for l in licenze_usate %}<option value="{{ l }}">{% endfor %}</datalist>
       </label>
+      <label>Ruolo
+        <input type="text" name="ruolo" maxlength="100" value="{{ u.ruolo }}" placeholder="es. Admin, Member…" autocomplete="off">
+      </label>
       <label>Società
         <select name="societa" {% if errori_utente.societa %}aria-invalid="true"{% endif %}>
           <option value="">—</option>
@@ -76,6 +81,10 @@
       <label>Ha la licenza dal
         <input type="date" name="dal" value="{{ u.dal }}" {% if errori_utente.dal %}aria-invalid="true"{% endif %}>
         {% if errori_utente.dal %}<span class="errore-campo">{{ errori_utente.dal }}</span>{% endif %}
+      </label>
+      <label>Ultimo accesso
+        <input type="date" name="ultimo_accesso" value="{{ u.ultimo_accesso }}" {% if errori_utente.ultimo_accesso %}aria-invalid="true"{% endif %}>
+        {% if errori_utente.ultimo_accesso %}<span class="errore-campo">{{ errori_utente.ultimo_accesso }}</span>{% endif %}
       </label>
       <label>Note
         <input type="text" name="note" maxlength="1000" value="{{ u.note }}" autocomplete="off">
@@ -89,13 +98,15 @@
     <summary>Ex utenti ({{ ex_utenti | length }})</summary>
     <div class="contenitore-tabella">
       <table>
-        <thead><tr><th>Utente</th><th>Licenza</th><th>Dal</th><th>Tolto il</th><th>Fonte</th></tr></thead>
+        <thead><tr><th>Utente</th><th>Licenza</th><th>Ruolo</th><th>Dal</th><th>Ultimo accesso</th><th>Tolto il</th><th>Fonte</th></tr></thead>
         <tbody>
           {% for a in ex_utenti %}
           <tr>
             <td>{{ a.utente_nome }}{% if a.utente_email %}<span class="sotto">{{ a.utente_email }}</span>{% endif %}</td>
             <td>{{ a.licenza or "—" }}</td>
+            <td>{{ a.ruolo or "—" }}</td>
             <td class="no-a-capo">{{ (a.dal | data) or "—" }}</td>
+            <td class="no-a-capo">{{ (a.ultimo_accesso | data) or "—" }}</td>
             <td class="no-a-capo">{{ a.al | data }}</td>
             <td class="secondario">{{ a.fonte }}</td>
           </tr>
